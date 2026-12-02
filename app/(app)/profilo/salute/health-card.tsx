@@ -119,7 +119,7 @@ export function HealthCard({ health }: { health: HealthView }) {
       ) : (
         <ul className="mt-4 grid gap-3">
           {health.entries.map((entry, index) => (
-            <li key={`${entry.condition}-${index}`} className="rounded-lg border-2 border-border p-4">
+            <li key={`${entry.condition}-${index}`} className="rounded-lg border-2 border-border bg-background p-4">
               <EntrySummary entry={entry} />
             </li>
           ))}

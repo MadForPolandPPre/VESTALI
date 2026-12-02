@@ -20,7 +20,7 @@ export function Badge({ children, tone }: { children: React.ReactNode; tone: "pr
         "inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-sm font-bold [&_svg]:size-4 [&_svg]:shrink-0",
         tone === "primary" && "bg-primary-soft text-primary-strong",
         tone === "secondary" && "bg-secondary-soft text-secondary-strong",
-        tone === "neutral" && "border border-input bg-card text-foreground",
+        tone === "neutral" && "border border-input bg-background text-foreground",
       )}
     >
       {children}

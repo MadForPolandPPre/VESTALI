@@ -32,7 +32,7 @@ export async function DemoPersonaPicker() {
             name="persona"
             defaultValue={current.id}
             aria-describedby="demo-persona-hint"
-            className="mt-2 block min-h-12 w-full rounded-lg border-2 border-input bg-card px-4 py-2 text-base text-foreground"
+            className="mt-2 block min-h-12 w-full rounded-lg border-2 border-input bg-background px-4 py-2 text-base text-foreground"
           >
             {DEMO_PERSONAS.map((p) => (
               <option key={p.id} value={p.id}>

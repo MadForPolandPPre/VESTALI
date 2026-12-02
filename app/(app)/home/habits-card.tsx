@@ -63,7 +63,7 @@ export function HabitsCard({ habits, logs, today, yesterday, week }: HabitsCardP
               onClick={() => setDay(option)}
               className={cn(
                 "min-h-11 rounded-md px-5 font-bold",
-                day === option ? "bg-primary text-primary-foreground" : "hover:bg-primary-soft",
+                day === option ? "bg-primary-strong text-primary-foreground" : "hover:bg-primary-soft",
               )}
             >
               {option === "today" ? "Oggi" : "Ieri"}
@@ -86,7 +86,7 @@ export function HabitsCard({ habits, logs, today, yesterday, week }: HabitsCardP
         {active.map((habit) => {
           const value = shownLogs[logKey(date, habit.key)];
           return (
-            <li key={habit.key} className="rounded-lg border-2 border-border p-4">
+            <li key={habit.key} className="rounded-lg border-2 border-border bg-background p-4">
               {habit.kind === "yesno" ? (
                 <>
                   <Label htmlFor={`habit-${habit.key}`}>{habit.label}</Label>
@@ -174,14 +174,14 @@ function WeekView({ habits, logs, week }: { habits: TrackedHabit[]; logs: LogMap
                           aria-hidden="true"
                           className={cn(
                             "mt-3 size-6 rounded-full border-2",
-                            v === 1 ? "border-secondary bg-secondary" : "border-input bg-card",
+                            v === 1 ? "border-primary-strong bg-primary-strong" : "border-input bg-card",
                             v === undefined && "border-dashed",
                           )}
                         />
                       ) : (
-                        <span aria-hidden="true" className="flex h-12 w-full max-w-8 items-end rounded bg-secondary-soft">
+                        <span aria-hidden="true" className="flex h-12 w-full max-w-8 items-end rounded bg-primary-soft">
                           {v !== undefined && v > 0 && (
-                            <span className="w-full rounded bg-secondary" style={{ height: `${Math.max(10, (v / top) * 100)}%` }} />
+                            <span className="w-full rounded bg-primary-strong" style={{ height: `${Math.max(10, (v / top) * 100)}%` }} />
                           )}
                         </span>
                       )}
@@ -238,7 +238,7 @@ function HabitPicker({ habits, firstTime, onDone }: { habits: TrackedHabit[]; fi
           {options.map((option) => (
             <label
               key={option.key}
-              className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border-2 border-input bg-card px-4 py-2 has-checked:border-primary has-checked:bg-primary-soft"
+              className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border-2 border-input bg-background px-4 py-2 has-checked:border-primary has-checked:bg-primary-soft"
             >
               <input
                 type="checkbox"

@@ -68,7 +68,7 @@ export default async function SalvatiPage() {
       <p className="mb-4">
         <Link
           href="/notizie"
-          className="inline-flex min-h-11 items-center gap-2 font-bold text-primary underline underline-offset-4 hover:text-primary-strong"
+          className="inline-flex min-h-11 items-center gap-2 font-bold text-primary-strong underline decoration-secondary decoration-2 underline-offset-4 hover:text-foreground hover:decoration-primary-strong"
         >
           <ArrowLeft aria-hidden="true" className="size-5" />
           Torna alle notizie

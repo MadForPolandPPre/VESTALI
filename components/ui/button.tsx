@@ -10,13 +10,13 @@ const buttonVariants = cva(
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary-hover",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary-hover",
-        outline: "border-2 border-input bg-card text-foreground hover:bg-primary-soft",
+        outline: "border-2 border-input bg-background text-foreground hover:border-primary-strong hover:bg-primary-soft",
         ghost: "text-foreground hover:bg-primary-soft hover:text-primary-strong",
-        link: "h-auto px-0 text-primary underline underline-offset-4 hover:text-primary-strong",
+        link: "h-auto px-0 text-primary-strong underline decoration-secondary decoration-2 underline-offset-4 hover:text-foreground hover:decoration-primary-strong",
       },
       size: {
-        default: "min-h-12 px-6 py-2",
-        sm: "min-h-11 px-4 py-1.5",
+        default: "min-h-12 px-6 py-2 text-[1.0625rem]",
+        sm: "min-h-11 px-4 py-1.5 text-[1.0625rem]",
         lg: "min-h-14 px-8 py-3 text-lg",
       },
     },

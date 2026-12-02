@@ -169,7 +169,7 @@ export function StorieClient({
               onClick={() => setTab(item.id)}
               className={`min-h-11 rounded-lg px-4 py-2 text-base font-semibold transition-colors ${
                 active
-                  ? "bg-primary text-primary-foreground"
+                  ? "bg-primary-strong text-primary-foreground"
                   : "bg-card text-foreground hover:bg-primary-soft"
               }`}
             >
@@ -187,7 +187,7 @@ export function StorieClient({
             id="filter-topic"
             value={topicFilter}
             onChange={(e) => setTopicFilter(e.target.value as StoryTopic | "all")}
-            className="min-h-11 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground"
+            className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-base text-foreground"
           >
             <option value="all">Tutti gli argomenti</option>
             {STORY_TOPICS.map((t) => (
@@ -204,7 +204,7 @@ export function StorieClient({
             id="filter-type"
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as StoryType | "all")}
-            className="min-h-11 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground"
+            className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-base text-foreground"
           >
             <option value="all">Tutti i tipi</option>
             {STORY_TYPES.map((t) => (
@@ -222,8 +222,8 @@ export function StorieClient({
             onClick={() => setOver50Only((v) => !v)}
             className={`min-h-11 w-full rounded-lg border px-4 py-2 text-base font-medium transition-colors ${
               over50Only
-                ? "border-secondary bg-secondary-soft text-secondary-strong"
-                : "border-input bg-card text-foreground hover:bg-secondary-soft/40"
+                ? "border-primary-strong bg-secondary-soft text-secondary-strong"
+                : "border-input bg-background text-foreground hover:bg-secondary-soft/40"
             }`}
           >
             Voci over 50

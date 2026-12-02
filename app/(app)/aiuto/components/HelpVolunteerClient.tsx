@@ -446,7 +446,7 @@ export function HelpVolunteerClient({
           className={`rounded-xl border p-4 text-base font-medium ${
             feedback.type === "err"
               ? "border-warning-strong bg-warning-soft text-warning-strong"
-              : "border-secondary-strong bg-secondary-soft text-secondary-strong"
+              : "border-secondary bg-primary-soft text-secondary-strong"
           }`}
         >
           {feedback.text}
@@ -463,7 +463,7 @@ export function HelpVolunteerClient({
                 className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background p-3"
               >
                 <div className="flex items-start gap-3">
-                  <Bell className="mt-1 h-4 w-4 shrink-0 text-primary" />
+                  <Bell className="mt-1 h-4 w-4 shrink-0 text-primary-strong" />
                   <div>
                     <p className="font-semibold text-foreground">{n.title}</p>
                     <p className="text-sm text-muted-foreground">{n.body}</p>
@@ -541,7 +541,7 @@ export function HelpVolunteerClient({
                   id="req-category"
                   value={reqCategory}
                   onChange={(e) => setReqCategory(e.target.value as AssistanceCategory)}
-                  className="mt-2 h-11 w-full rounded-md border border-input bg-card px-3 text-base text-foreground"
+                  className="mt-2 h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground"
                 >
                   {Object.entries(CATEGORY_LABELS).map(([key, val]) => (
                     <option key={key} value={key}>
@@ -557,7 +557,7 @@ export function HelpVolunteerClient({
               <textarea
                 id="req-desc"
                 rows={3}
-                className="mt-2 w-full rounded-md border border-input bg-card p-3 text-base text-foreground"
+                className="mt-2 w-full rounded-md border border-input bg-background p-3 text-base text-foreground"
                 placeholder="Spiega con parole semplici di cosa hai bisogno..."
                 value={reqDescription}
                 onChange={(e) => setReqDescription(e.target.value)}
@@ -611,7 +611,7 @@ export function HelpVolunteerClient({
                     setReqScheduleMode(mode);
                     if (mode === "immediate") setReqUrgency("immediate");
                   }}
-                  className="mt-2 h-11 w-full rounded-md border border-input bg-card px-3 text-base text-foreground"
+                  className="mt-2 h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground"
                 >
                   <option value="immediate">Subito / Prima possibile</option>
                   <option value="scheduled">Data e ora programmate</option>
@@ -637,7 +637,7 @@ export function HelpVolunteerClient({
                       id="req-urgency"
                       value={reqUrgency}
                       onChange={(e) => setReqUrgency(e.target.value as RequestUrgency)}
-                      className="mt-2 h-11 w-full rounded-md border border-input bg-card px-3 text-base text-foreground"
+                      className="mt-2 h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground"
                     >
                       <option value="soon">A breve</option>
                       <option value="scheduled">Programmato</option>
@@ -668,7 +668,7 @@ export function HelpVolunteerClient({
                   id="req-scope"
                   value={reqScope}
                   onChange={(e) => setReqScope(e.target.value as VisibilityScope)}
-                  className="mt-2 h-11 w-full rounded-md border border-input bg-card px-3 text-base text-foreground"
+                  className="mt-2 h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground"
                 >
                   {Object.entries(SCOPE_LABELS).map(([k, v]) => (
                     <option key={k} value={k}>
@@ -797,7 +797,7 @@ export function HelpVolunteerClient({
                   id="filter-radius"
                   value={radiusKm}
                   onChange={(e) => setRadiusKm(Number(e.target.value))}
-                  className="mt-2 h-11 w-full rounded-md border border-input bg-card px-3 text-base text-foreground"
+                  className="mt-2 h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground"
                 >
                   {[5, 10, 20, 50, 100, 250].map((km) => (
                     <option key={km} value={km}>
@@ -813,7 +813,7 @@ export function HelpVolunteerClient({
                   id="filter-cat"
                   value={categoryFilter}
                   onChange={(e) => setCategoryFilter(e.target.value as any)}
-                  className="mt-2 h-11 w-full rounded-md border border-input bg-card px-3 text-base text-foreground"
+                  className="mt-2 h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground"
                 >
                   <option value="all">Tutte le categorie</option>
                   {Object.entries(CATEGORY_LABELS).map(([k, v]) => (
@@ -830,7 +830,7 @@ export function HelpVolunteerClient({
                   id="filter-scope"
                   value={scopeFilter}
                   onChange={(e) => setScopeFilter(e.target.value as any)}
-                  className="mt-2 h-11 w-full rounded-md border border-input bg-card px-3 text-base text-foreground"
+                  className="mt-2 h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground"
                 >
                   <option value="all">Tutti gli ambiti</option>
                   {Object.entries(SCOPE_LABELS).map(([k, v]) => (
@@ -1025,7 +1025,7 @@ export function HelpVolunteerClient({
                     <textarea
                       id="offer-msg"
                       rows={3}
-                      className="w-full rounded-md border border-input bg-card p-3 text-base text-foreground"
+                      className="w-full rounded-md border border-input bg-background p-3 text-base text-foreground"
                       placeholder="Ciao! Abito in zona e posso aiutarti volentieri..."
                       value={offerMessage}
                       onChange={(e) => setOfferMessage(e.target.value)}
@@ -1120,7 +1120,7 @@ export function HelpVolunteerClient({
                         <textarea
                           id={`edit-desc-${req.id}`}
                           rows={2}
-                          className="w-full rounded-md border border-input bg-card p-3 text-base"
+                          className="w-full rounded-md border border-input bg-background p-3 text-base"
                           value={editingReq.description}
                           onChange={(e) =>
                             setEditingReq({ ...editingReq, description: e.target.value })
@@ -1345,12 +1345,12 @@ export function HelpVolunteerClient({
                         }
                         className={`flex flex-col items-start gap-1 rounded-xl border p-4 text-left transition ${
                           checked
-                            ? "border-secondary bg-secondary-soft text-secondary-strong"
-                            : "border-border bg-card text-foreground"
+                            ? "border-primary-strong bg-secondary-soft text-secondary-strong"
+                            : "border-input bg-background text-foreground"
                         }`}
                       >
                         <span className="font-semibold">{CATEGORY_LABELS[cat].label}</span>
-                        <span className="text-sm opacity-90">
+                        <span className="text-sm">
                           {CATEGORY_LABELS[cat].description}
                         </span>
                       </button>
@@ -1600,7 +1600,7 @@ export function HelpVolunteerClient({
                       }`}
                     >
                       <p className="font-semibold">{otherName || "Membro comunità"}</p>
-                      <p className="truncate text-sm opacity-80">
+                      <p className="truncate text-sm text-muted-foreground">
                         {c.request?.title || "Richiesta"}
                       </p>
                     </button>
@@ -1658,7 +1658,7 @@ export function HelpVolunteerClient({
                           <div
                             className={`max-w-md rounded-xl px-4 py-2.5 text-base ${
                               mine
-                                ? "bg-primary text-primary-foreground"
+                                ? "bg-secondary-soft text-secondary-strong"
                                 : "border border-border bg-card text-foreground"
                             }`}
                           >
@@ -1854,7 +1854,7 @@ export function HelpVolunteerClient({
                 id="rep-reason"
                 value={reportReason}
                 onChange={(e) => setReportReason(e.target.value as any)}
-                className="mt-2 h-11 w-full rounded-md border border-input bg-card px-3 text-base"
+                className="mt-2 h-11 w-full rounded-md border border-input bg-background px-3 text-base"
               >
                 <option value="unsafe_conduct">Comportamento non sicuro</option>
                 <option value="inappropriate_behavior">Comportamento inappropriato</option>
@@ -1872,7 +1872,7 @@ export function HelpVolunteerClient({
               <textarea
                 id="rep-details"
                 rows={3}
-                className="mt-2 w-full rounded-md border border-input bg-card p-3 text-base"
+                className="mt-2 w-full rounded-md border border-input bg-background p-3 text-base"
                 value={reportDetails}
                 onChange={(e) => setReportDetails(e.target.value)}
                 required

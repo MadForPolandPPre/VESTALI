@@ -12,7 +12,7 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
       className={cn(
         "inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 font-bold",
         active
-          ? "border-primary bg-primary text-primary-foreground"
+          ? "border-primary-strong bg-primary-strong text-primary-foreground"
           : "border-input bg-card text-foreground hover:bg-primary-soft",
       )}
     >
@@ -72,7 +72,7 @@ export function TopicFilter({
         <Link
           href={toggleReadHref}
           scroll={false}
-          className="inline-flex min-h-11 items-center gap-2 font-bold text-primary underline underline-offset-4 hover:text-primary-strong"
+          className="inline-flex min-h-11 items-center gap-2 font-bold text-primary-strong underline decoration-secondary decoration-2 underline-offset-4 hover:text-foreground hover:decoration-primary-strong"
         >
           {hideRead ? <Eye aria-hidden="true" className="size-5" /> : <EyeOff aria-hidden="true" className="size-5" />}
           {hideRead ? "Mostra anche quello che hai già letto" : "Nascondi quello che hai già letto"}

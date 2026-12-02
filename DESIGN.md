@@ -1,32 +1,65 @@
 # Design
 
-Designed for older users: large readable text, strong contrast, big tap targets, plain Italian words. Light mode only. The tokens live in `app/globals.css` (CSS variables plus the Tailwind theme). Use the Tailwind classes below and never hard-code colors.
+A warm, calm wellness look for older users: beige canvas, botanical greens, large readable text, strong contrast, big tap targets, plain Italian words. Light mode only. The tokens live in `app/globals.css` (CSS variables plus the Tailwind theme). Use the Tailwind classes below and never hard-code colors: no pure white, no pure black, no blues.
 
-## Tokens
+## Palette
 
-| Token | Value | Tailwind | Use |
+| Name | Value | CSS variable | Use |
 | --- | --- | --- | --- |
-| Background | `#FBF6EE` | `bg-background` | Page background |
-| Card | `#FFFFFF` | `bg-card` | Cards, header, inputs |
-| Text | `#2B2520` | `text-foreground` | Body text |
-| Muted text | `#5F554C` | `text-muted-foreground` | Hints, secondary text |
-| Primary (terracotta) | `#B5482F` | `bg-primary`, `text-primary` | Main actions, links, active tab |
-| Primary soft / strong | `#F7E6DF` / `#8F3722` | `bg-primary-soft`, `text-primary-strong` | Hover and selected backgrounds, text on them |
-| Secondary (sage green) | `#4F7A5A` | `bg-secondary` | Secondary actions, "on" state |
-| Secondary soft / strong | `#E5EFE7` / `#3D6247` | `bg-secondary-soft`, `text-secondary-strong` | Badges, confirmations |
-| Warning (amber) | `#F2B544` | `bg-warning text-warning-foreground` | Always with dark text |
-| Warning soft / strong | `#FCEFD3` / `#7A4F00` | `bg-warning-soft`, `text-warning-strong` | Form errors and alerts |
-| Danger | `#B3261E` | `bg-danger text-danger-foreground` | **Emergencies only** |
-| Border / Input / Ring | `#E4DACD` / `#857668` / `#B5482F` | `border-border`, `border-input` | Decorative borders / field borders / focus |
+| Warm Alabaster | `#FAF7F2` | `--bg-primary` | Page background, text on green buttons |
+| Oatmeal Linen | `#EFECE6` | `--bg-secondary` | Cards, header, tab bar, modals |
+| Sandstone Clay | `#DFD6C7` | `--border-subtle` | Dividers and card borders |
+| Soft Sage | `#A3B899` | `--accent-soft` | Badges, pill tags, decorative icons and accents |
+| Eucalyptus Leaf | `#6B8E78` | `--accent-primary` | Primary buttons, active navigation, focus ring |
+| Eucalyptus hover | `#5A7A66` | `--accent-primary-hover` | Primary button hover |
+| Deep Pine | `#2C3E35` | `--text-primary` | Headings, body text, dark icons |
 
-Every text and background pair above meets WCAG AA (4.5:1 or better). Form errors use the warning style, not red: red is reserved for emergencies. (The shadcn `destructive` color is mapped to `warning-strong` for the same reason.)
+Derived shades (same hues, contrast-checked):
+
+| Name | Value | CSS variable | Why it exists |
+| --- | --- | --- | --- |
+| Deep Eucalyptus | `#44614F` | `--accent-strong` | Links, active tab text, selected chips. Eucalyptus Leaf is only 3.4:1 as small text. |
+| Sage wash | `#DCE1D3` | `--accent-wash` | Hover and selected backgrounds, information panels (Soft Sage 35% on Alabaster) |
+| Soft Sage hover | `#96AD8C` | `--accent-soft-hover` | Secondary button hover |
+| Muted Pine | `#4E5D55` | `--text-muted` | Hints and secondary text |
+| Sandstone Deep | `#8A7D6B` | `--border-strong` | Form field borders. Sandstone Clay is too faint to show where a field is (1.2:1). |
+| Ochre / soft / strong | `#D9A752` / `#F5E9D3` / `#7A5418` | `--warning*` | Form errors and alerts |
+| Terracotta Brick | `#A63A2B` | `--danger` | **Emergencies only** (112) |
+
+## Tailwind classes
+
+| Class | Color | Use |
+| --- | --- | --- |
+| `bg-background` | Warm Alabaster | Page; also form fields, unselected chips and items nested inside cards |
+| `bg-card` | Oatmeal Linen | Cards, header, tab bar |
+| `text-foreground` | Deep Pine | All text |
+| `text-muted-foreground` | Muted Pine | Hints, secondary text |
+| `bg-primary text-primary-foreground` | Eucalyptus Leaf + Alabaster | **Primary buttons only** (use `Button`) |
+| `text-primary-strong`, `bg-primary-strong` | Deep Eucalyptus | Links, active tab text; selected chips, tabs and toggles with small text |
+| `bg-primary-soft` | Sage wash | Hover, selected backgrounds, information panels |
+| `bg-secondary`, `bg-secondary-soft` | Soft Sage | Secondary button, badges, pill tags (always with `text-secondary-strong` = Deep Pine) |
+| `border-secondary` | Soft Sage | Decorative borders of information panels, map rings |
+| `border-border` | Sandstone Clay | Card and divider borders |
+| `border-input` | Sandstone Deep | Form fields, outline buttons, unselected chips |
+| `bg-warning-soft text-warning-strong` | Ochre | Form errors and alerts (not red) |
+| `bg-danger text-danger-foreground` | Terracotta Brick | **Emergencies only** |
+| `shadow-soft` | Deep Pine at 3-6% | Optional, for raised elements. Never use heavy or black shadows. |
+
+Rules that keep it AA:
+
+- Text on Eucalyptus Leaf must be bold and at least 1.0625rem (19px, WCAG "large text"). `Button` already does this. For anything smaller on green (chips, tabs, map pins), use `bg-primary-strong`.
+- Text on Soft Sage is always Deep Pine (`text-secondary-strong`), never muted or faded with `opacity`.
+- Links are `text-primary-strong` with a Soft Sage underline: `underline decoration-secondary decoration-2 underline-offset-4`.
+
+Every pair above was checked: body text 9.6:1 to 10.6:1, muted text 4.8:1 or better, links 5.1:1 or better, field borders and focus ring 3:1 or better. The shadcn `destructive` color is mapped to `warning-strong`: red is reserved for emergencies.
 
 ## Type and spacing
 
-- Font: Atkinson Hyperlegible (self-hosted through `@fontsource`), system sans-serif fallback.
+- Titles: **Bitter 700** (all `h1`-`h6` automatically; elsewhere use `font-heading`). Body: **Open Sans 400**, bold for labels and buttons. Both are loaded with `next/font/google` in `app/layout.tsx` and self-hosted at build time.
 - `1rem = 18px` (the root size is 112.5%, so it still follows the user's browser setting). Body text is `text-base`. Avoid `text-xs`; use `text-sm` only for short labels.
 - Page titles: `PageHeader`. Card titles: the `title` prop of `Card`.
-- Rounded corners (`rounded-lg`, `rounded-xl`) and generous spacing (`space-y-6`, `gap-6`, `p-6`).
+- Corners from 8px to 16px: `rounded-sm` 8, `rounded-md` 10, `rounded-lg` 12, `rounded-xl` 16. Generous spacing (`space-y-6`, `gap-6`, `p-6`).
+- Decorative borders are Sandstone Clay; form fields use Sandstone Deep so they are easy to find.
 
 ## Accessibility rules
 
@@ -52,7 +85,7 @@ Import custom ones from `@/components/shared/...` and shadcn ones from `@/compon
 <PageHeader title="Storie" description="Esperienze raccontate da chi le ha vissute." />
 ```
 
-**Card**: a white box for grouping content.
+**Card**: an Oatmeal Linen box with a Sandstone Clay border, for grouping content.
 
 ```tsx
 <Card title="I tuoi dati">

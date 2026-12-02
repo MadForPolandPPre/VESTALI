@@ -168,7 +168,7 @@ export default async function HomePage() {
                   href={entry.sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-2 inline-flex items-center gap-1 font-bold text-primary underline underline-offset-4 hover:text-primary-strong"
+                  className="mt-2 inline-flex items-center gap-1 font-bold text-primary-strong underline decoration-secondary decoration-2 underline-offset-4 hover:text-foreground hover:decoration-primary-strong"
                 >
                   Fonte: {entry.sourceLabel}
                   <ExternalLink aria-hidden="true" className="size-4" />
