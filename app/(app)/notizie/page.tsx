@@ -18,7 +18,7 @@ import { getReadingState } from "./_lib/reading-state";
 import { STARTER_TOPICS } from "./_lib/topics";
 import { getUserTopics } from "./_lib/user-topics";
 
-export const metadata: Metadata = { title: "Notizie Salute" };
+export const metadata: Metadata = { title: "Notizie" };
 
 const NEWS_LIMIT = 8;
 const NEWS_LIMIT_MORE = 30;
@@ -73,7 +73,7 @@ export default async function NotiziePage({ searchParams }: { searchParams: Sear
   return (
     <>
       <PageHeader
-        title="Notizie Salute"
+        title="Notizie"
         description="Notizie, consigli e approfondimenti sugli argomenti di salute che ti riguardano."
         actions={
           <Button asChild variant="outline">

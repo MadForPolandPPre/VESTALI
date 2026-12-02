@@ -35,6 +35,11 @@
   --warning-strong: #7a5418; /* text and borders for form errors */
   --danger: #a63a2b; /* Terracotta Brick: emergencies only (112) */
 
+  /* 116 117, the European number for non-urgent medical care: pastel lilac, always with Deep Pine text */
+  --helpline: #e6ddf2; /* Lavender Mist: Deep Pine on it is 8.7:1 */
+  --helpline-hover: #d9cceb; /* Lavender Mist, one step darker */
+  --helpline-strong: #7d6a9c; /* Deep Lilac: button border, 4:1 or better on Alabaster and Oatmeal */
+
   /* ---------------------------------------------------------------
      3. Semantic aliases. Components use these names, so every section
         picks up the palette without touching its code.
@@ -57,6 +62,7 @@
 
   --warning-foreground: var(--text-primary);
   --danger-foreground: var(--text-on-accent);
+  --helpline-foreground: var(--text-primary);
 
   --muted-foreground: var(--text-muted);
   --border: var(--border-subtle);
@@ -89,6 +95,10 @@
   --color-warning-strong: var(--warning-strong);
   --color-danger: var(--danger);
   --color-danger-foreground: var(--danger-foreground);
+  --color-helpline: var(--helpline);
+  --color-helpline-foreground: var(--helpline-foreground);
+  --color-helpline-hover: var(--helpline-hover);
+  --color-helpline-strong: var(--helpline-strong);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
@@ -111,7 +121,7 @@
   --font-sans: var(--font-body);
   --font-heading: var(--font-display);
 
-  /* Soft corners, 8px to 16px (in px so they stay soft at the 18px root size) */
+  /* Soft corners, 8px to 16px (in px so they stay soft at the 19px root size) */
   --radius-sm: 8px;
   --radius-md: 10px;
   --radius-lg: 12px;
@@ -128,9 +138,9 @@
   --shadow-soft: 0 1px 2px rgba(44, 62, 53, 0.03), 0 6px 20px rgba(44, 62, 53, 0.06);
 }
 
-/* 1rem = 18px (and it still scales with the user's browser font setting). */
+/* 1rem = 19px (and it still scales with the user's browser font setting). */
 html {
-  font-size: 112.5%;
+  font-size: 118.75%;
 }
 
 body {

@@ -2,7 +2,7 @@
 
 A non-commercial hackathon prototype about self-care and prevention in Italy's aging population. Young members track their habits for prevention and volunteer to help older members, who share their experience and get help staying safe.
 
-Sections: Home, Aiuto e Volontariato, Storie, Notizie Salute, Prevenzione. Phase 1 contains only login, sign-up, navigation, the profile page and empty section pages.
+Sections: Home, Aiuto e Volontariato, Storie, Notizie, Prevenzione. Phase 1 contains only login, sign-up, navigation, the profile page and empty section pages.
 
 Stack: Next.js 16 (App Router, TypeScript), Tailwind CSS 4, shadcn/ui, lucide-react, Supabase (Auth + Postgres with Row Level Security), zod.
 

@@ -1,4 +1,4 @@
-# Notizie Salute
+# Notizie
 
 Health news, everyday tips and in-depth articles, chosen for the person's health topics.
 

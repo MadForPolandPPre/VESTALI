@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { HealthCard, type HealthView } from "./salute/health-card";
 import { parseStoredEntries } from "./salute/schema";
+import { LogoutButton } from "./logout-button";
 import { VolunteerToggle } from "./volunteer-toggle";
 
 export const metadata: Metadata = { title: "Profilo" };
@@ -55,6 +56,7 @@ export default async function ProfiloPage() {
           icon={UserRound}
           title="Profilo non trovato"
           description="Non riusciamo a caricare i tuoi dati. Esci e accedi di nuovo; se il problema resta, contatta il team."
+          action={<LogoutButton />}
         />
       </>
     );
@@ -72,7 +74,7 @@ export default async function ProfiloPage() {
 
   return (
     <>
-      <PageHeader title="Profilo" />
+      <PageHeader title="Profilo" actions={<LogoutButton />} />
       <div className="grid max-w-2xl gap-6">
         <Card title="I tuoi dati">
           <dl className="grid gap-4">
