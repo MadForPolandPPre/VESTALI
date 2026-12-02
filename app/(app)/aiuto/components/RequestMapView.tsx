@@ -76,8 +76,8 @@ export function RequestMapView({
         >
           {/* Concentric radius rings */}
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="h-64 w-64 rounded-full border border-dashed border-border" />
-            <div className="absolute h-40 w-40 rounded-full border border-dashed border-border" />
+            <div className="h-64 w-64 rounded-full border border-dashed border-secondary" />
+            <div className="absolute h-40 w-40 rounded-full border border-dashed border-secondary" />
             <div className="flex items-center gap-1 rounded-full bg-secondary-soft px-3 py-1 text-sm font-medium text-secondary-strong">
               <Navigation className="h-3.5 w-3.5" />
               {centerLabel}
@@ -103,8 +103,8 @@ export function RequestMapView({
                 style={{ left: `${leftPct}%`, top: `${topPct}%` }}
                 className={`-translate-x-1/2 -translate-y-1/2 absolute flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium shadow-sm transition ${
                   isSelected
-                    ? "z-10 border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card text-foreground hover:bg-primary-soft"
+                    ? "z-10 border-primary-strong bg-primary-strong text-primary-foreground"
+                    : "border-input bg-card text-foreground hover:bg-primary-soft"
                 }`}
               >
                 <MapPin className="h-4 w-4 shrink-0" />
@@ -118,7 +118,7 @@ export function RequestMapView({
       {selectedRequest && (
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-background p-4">
           <div className="space-y-1">
-            <p className="text-sm font-medium text-primary">
+            <p className="text-sm font-medium text-primary-strong">
               {CATEGORY_LABELS[selectedRequest.category].label} · {selectedRequest.city} ({selectedRequest.approximate_area})
               {typeof selectedRequest.distance_km === "number"
                 ? ` · ~${selectedRequest.distance_km} km`

@@ -148,7 +148,7 @@ export function StoryCard({
             <button
               type="button"
               onClick={() => setExpanded((prev) => !prev)}
-              className="min-h-11 text-base font-semibold text-primary underline underline-offset-4"
+              className="min-h-11 text-base font-semibold text-primary-strong underline decoration-secondary decoration-2 underline-offset-4 hover:text-foreground hover:decoration-primary-strong"
             >
               {expanded ? "Mostra meno" : "Leggi tutto"}
             </button>
@@ -157,7 +157,7 @@ export function StoryCard({
 
         {/* Optional tip + Add to habits */}
         {story.tip && (
-          <div className="space-y-3 rounded-xl bg-secondary-soft/70 p-4">
+          <div className="space-y-3 rounded-xl bg-primary-soft p-4">
             <div className="flex items-start gap-2.5 text-secondary-strong">
               <Lightbulb className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
               <div>
@@ -256,7 +256,7 @@ export function StoryCard({
         </div>
 
         {reportFeedback && (
-          <p role="status" className="rounded-lg bg-secondary-soft p-3 text-sm text-secondary-strong">
+          <p role="status" className="rounded-lg bg-primary-soft p-3 text-sm text-secondary-strong">
             {reportFeedback}
           </p>
         )}
@@ -276,7 +276,7 @@ export function StoryCard({
                   className={`min-h-11 rounded-lg border px-3.5 py-2 text-sm font-medium ${
                     reportReason === reason
                       ? "border-primary bg-primary-soft text-primary-strong"
-                      : "border-border bg-card text-foreground"
+                      : "border-input bg-background text-foreground"
                   }`}
                 >
                   {reason}

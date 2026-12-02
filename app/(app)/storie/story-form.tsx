@@ -79,7 +79,7 @@ export function StoryForm({ existingStory, onCancel, onSuccess }: StoryFormProps
   return (
     <Card title={existingStory ? "Modifica la tua storia" : "Racconta la tua storia"}>
       <form onSubmit={handleSubmit} className="space-y-6">
-        <p className="rounded-lg bg-secondary-soft px-4 py-3 text-sm font-medium text-secondary-strong">
+        <p className="rounded-lg bg-primary-soft px-4 py-3 text-sm font-medium text-secondary-strong">
           Esperienza personale · non è un consiglio medico. Non inserire nomi di farmaci, dosaggi o dati personali sensibili.
         </p>
 
@@ -146,7 +146,7 @@ export function StoryForm({ existingStory, onCancel, onSuccess }: StoryFormProps
                       className={`flex min-h-11 items-center justify-between rounded-lg border px-4 py-2.5 text-left text-base font-medium transition-colors ${
                         active
                           ? "border-primary bg-primary-soft text-primary-strong"
-                          : "border-border bg-card text-foreground hover:bg-primary-soft/50"
+                          : "border-input bg-background text-foreground hover:bg-primary-soft/50"
                       }`}
                     >
                       <span>{type}</span>
@@ -174,7 +174,7 @@ export function StoryForm({ existingStory, onCancel, onSuccess }: StoryFormProps
                       className={`min-h-11 rounded-lg border px-3.5 py-2 text-base font-medium transition-colors ${
                         active
                           ? "border-primary bg-primary-soft text-primary-strong"
-                          : "border-border bg-card text-foreground hover:bg-primary-soft/50 disabled:opacity-50"
+                          : "border-input bg-background text-foreground hover:bg-primary-soft/50 disabled:opacity-50"
                       }`}
                     >
                       {topic}
@@ -204,7 +204,7 @@ export function StoryForm({ existingStory, onCancel, onSuccess }: StoryFormProps
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 placeholder="Racconta cosa è successo, come lo hai affrontato e cosa hai imparato..."
-                className="w-full rounded-lg border border-input bg-card p-3.5 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="w-full rounded-lg border border-input bg-background p-3.5 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               />
             </div>
 
@@ -276,7 +276,7 @@ export function StoryForm({ existingStory, onCancel, onSuccess }: StoryFormProps
                       className={`min-h-11 rounded-lg border px-4 py-2 text-base font-medium ${
                         signatureMode === "first_name"
                           ? "border-primary bg-primary-soft text-primary-strong"
-                          : "border-border bg-card text-foreground"
+                          : "border-input bg-background text-foreground"
                       }`}
                     >
                       Con il mio nome
@@ -287,7 +287,7 @@ export function StoryForm({ existingStory, onCancel, onSuccess }: StoryFormProps
                       className={`min-h-11 rounded-lg border px-4 py-2 text-base font-medium ${
                         signatureMode === "anonymous"
                           ? "border-primary bg-primary-soft text-primary-strong"
-                          : "border-border bg-card text-foreground"
+                          : "border-input bg-background text-foreground"
                       }`}
                     >
                       Anonimo

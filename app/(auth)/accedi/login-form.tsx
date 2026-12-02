@@ -65,7 +65,7 @@ export function LoginForm() {
 
       <p className="mt-6 text-center">
         Non hai ancora un account?{" "}
-        <Link href="/registrati" className="font-bold text-primary underline underline-offset-4 hover:text-primary-strong">
+        <Link href="/registrati" className="font-bold text-primary-strong underline decoration-secondary decoration-2 underline-offset-4 hover:text-foreground hover:decoration-primary-strong">
           Registrati
         </Link>
       </p>

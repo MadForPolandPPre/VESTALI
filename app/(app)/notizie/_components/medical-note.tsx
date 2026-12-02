@@ -6,7 +6,7 @@ export function MedicalNote({ className }: { className?: string }) {
   return (
     <aside
       aria-label="Avvertenza"
-      className={cn("flex gap-3 rounded-xl border-2 border-secondary bg-secondary-soft p-5", className)}
+      className={cn("flex gap-3 rounded-xl border-2 border-secondary bg-primary-soft p-5", className)}
     >
       <Info aria-hidden="true" className="mt-1 size-6 shrink-0 text-secondary-strong" />
       <p>

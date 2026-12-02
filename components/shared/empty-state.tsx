@@ -19,7 +19,7 @@ export function EmptyState({ icon: Icon, title, description, action, className }
       )}
     >
       {Icon && (
-        <span className="mb-4 flex size-16 items-center justify-center rounded-full bg-primary-soft text-primary-strong">
+        <span className="mb-4 flex size-16 items-center justify-center rounded-full bg-secondary-soft text-secondary-strong">
           <Icon aria-hidden="true" className="size-8" />
         </span>
       )}

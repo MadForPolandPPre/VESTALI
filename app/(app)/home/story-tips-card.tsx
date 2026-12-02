@@ -27,7 +27,7 @@ export function StoryTipsCard({ tips, trackedLabels }: { tips: StoryTip[]; track
       {tips.length === 0 ? (
         <p>
           Quando salvi un consiglio da una storia, lo trovi qui.{" "}
-          <Link href="/storie" className="font-bold text-primary underline underline-offset-4 hover:text-primary-strong">
+          <Link href="/storie" className="font-bold text-primary-strong underline decoration-secondary decoration-2 underline-offset-4 hover:text-foreground hover:decoration-primary-strong">
             Vai alle storie
           </Link>
         </p>
@@ -36,7 +36,7 @@ export function StoryTipsCard({ tips, trackedLabels }: { tips: StoryTip[]; track
           {tips.map((tip) => {
             const tracked = trackedLabels.includes(tip.text.slice(0, 120));
             return (
-              <li key={tip.id} className="rounded-lg border-2 border-border p-4">
+              <li key={tip.id} className="rounded-lg border-2 border-border bg-background p-4">
                 <p className="text-lg">{tip.text}</p>
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                   {tracked ? (

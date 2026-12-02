@@ -155,7 +155,7 @@ export function SignupForm() {
             {field("email", "Email", { type: "email", autoComplete: "email" })}
             {field("password", "Password", { type: "password", autoComplete: "new-password" }, "Almeno 8 caratteri.")}
 
-            <div className="rounded-lg border-2 border-border p-4">
+            <div className="rounded-lg border-2 border-border bg-background p-4">
               <Label htmlFor="isVolunteer">Vuoi fare volontariato?</Label>
               <p id="isVolunteer-hint" className="mt-1 text-muted-foreground">
                 Facoltativo. Puoi cambiare idea quando vuoi dal tuo profilo.
@@ -183,7 +183,7 @@ export function SignupForm() {
 
       <p className="mt-6 text-center">
         Hai già un account?{" "}
-        <Link href="/accedi" className="font-bold text-primary underline underline-offset-4 hover:text-primary-strong">
+        <Link href="/accedi" className="font-bold text-primary-strong underline decoration-secondary decoration-2 underline-offset-4 hover:text-foreground hover:decoration-primary-strong">
           Accedi
         </Link>
       </p>

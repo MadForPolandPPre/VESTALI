@@ -35,7 +35,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-          <Link href="/home" className="inline-flex min-h-12 items-center rounded-lg text-xl font-bold text-primary-strong">
+          <Link href="/home" className="inline-flex min-h-12 items-center rounded-lg font-heading text-xl font-bold text-primary-strong">
             {SITE_NAME}
           </Link>
           <div className="flex items-center gap-1">
@@ -43,7 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href="/profilo"
               aria-current={onProfile ? "page" : undefined}
               className={cn(
-                "inline-flex min-h-12 items-center gap-2 rounded-lg px-3 font-bold hover:bg-primary-soft",
+                "inline-flex min-h-12 items-center gap-2 rounded-lg px-3 font-bold hover:bg-primary-soft hover:text-primary-strong",
                 onProfile && "bg-primary-soft text-primary-strong",
               )}
             >
@@ -53,7 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <form action={logout}>
               <button
                 type="submit"
-                className="inline-flex min-h-12 items-center gap-2 rounded-lg px-3 font-bold hover:bg-primary-soft"
+                className="inline-flex min-h-12 items-center gap-2 rounded-lg px-3 font-bold hover:bg-primary-soft hover:text-primary-strong"
               >
                 <LogOut aria-hidden="true" className="size-6" />
                 Esci
@@ -76,7 +76,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       "flex min-h-14 items-center gap-2 border-b-4 px-4 font-bold",
                       active
                         ? "border-primary text-primary-strong"
-                        : "border-transparent text-foreground hover:border-border",
+                        : "border-transparent text-foreground hover:border-secondary hover:text-primary-strong",
                     )}
                   >
                     <Icon aria-hidden="true" className="size-6" />

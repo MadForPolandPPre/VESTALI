@@ -26,7 +26,7 @@ export function NudgesCard({ nudges }: { nudges: Nudge[] }) {
       {error && <FormAlert>{error}</FormAlert>}
       <ul className="grid gap-4">
         {nudges.map((nudge) => (
-          <li key={nudge.id} className="rounded-lg border-2 border-border p-4 sm:p-5">
+          <li key={nudge.id} className="rounded-lg border-2 border-border bg-background p-4 sm:p-5">
             <p className="flex gap-3 text-lg font-bold">
               <Lightbulb aria-hidden="true" className="mt-1 size-6 shrink-0 text-primary-strong" />
               {nudge.noticed}
@@ -39,7 +39,7 @@ export function NudgesCard({ nudges }: { nudges: Nudge[] }) {
             </ul>
             <Link
               href={`/storie?topic=${encodeURIComponent(nudge.topic)}`}
-              className="mt-3 inline-block font-bold text-primary underline underline-offset-4 hover:text-primary-strong"
+              className="mt-3 inline-block font-bold text-primary-strong underline decoration-secondary decoration-2 underline-offset-4 hover:text-foreground hover:decoration-primary-strong"
             >
               Leggi le storie su questo tema
             </Link>

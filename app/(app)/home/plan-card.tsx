@@ -62,7 +62,7 @@ export function PlanCard({ saved }: { saved: SavedPlan }) {
                   setText(chip);
                   ask(chip);
                 }}
-                className="min-h-11 rounded-full border-2 border-input bg-card px-4 font-bold hover:bg-primary-soft disabled:opacity-60"
+                className="min-h-11 rounded-full border-2 border-input bg-background px-4 font-bold hover:bg-primary-soft disabled:opacity-60"
               >
                 {chip}
               </button>
@@ -124,7 +124,7 @@ function AdviceView({
         </div>
       </div>
       {advice.doctorNote && (
-        <p className="mt-5 flex gap-3 rounded-lg bg-secondary-soft p-4">
+        <p className="mt-5 flex gap-3 rounded-lg bg-primary-soft p-4">
           <Stethoscope aria-hidden="true" className="mt-1 size-6 shrink-0 text-secondary-strong" />
           <span>{advice.doctorNote}</span>
         </p>

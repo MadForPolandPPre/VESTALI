@@ -2,41 +2,70 @@
 
 /*
   Design tokens: the single source of truth (see DESIGN.md).
-  Light mode only. Every text/background pair below meets WCAG AA.
+  Warm wellness palette: Beige canvas + Botanical Green accents. Light mode only.
+  No pure white, no pure black, no blues. Every text/background pair below meets WCAG AA.
 */
 :root {
   color-scheme: light;
 
-  /* Base palette from the brief */
-  --background: #fbf6ee;
-  --foreground: #2b2520;
-  --card: #ffffff;
-  --primary: #b5482f; /* terracotta */
-  --primary-foreground: #ffffff;
-  --secondary: #4f7a5a; /* sage green */
-  --secondary-foreground: #ffffff;
-  --warning: #f2b544; /* amber, always with dark text */
-  --warning-foreground: #2b2520;
-  --danger: #b3261e; /* emergencies only */
-  --danger-foreground: #ffffff;
+  /* ---------------------------------------------------------------
+     1. Palette (from the brief, exact values)
+     --------------------------------------------------------------- */
+  --bg-primary: #faf7f2; /* Warm Alabaster: page background */
+  --bg-secondary: #efece6; /* Oatmeal Linen: cards, header, modals, raised sections */
+  --border-subtle: #dfd6c7; /* Sandstone Clay: dividers and card borders */
+  --accent-soft: #a3b899; /* Soft Sage: badges, pill tags, decorative icons and accents */
+  --accent-primary: #6b8e78; /* Eucalyptus Leaf: primary buttons, active navigation, focus */
+  --accent-primary-hover: #5a7a66; /* Eucalyptus Leaf, one step darker: button hover */
+  --text-primary: #2c3e35; /* Deep Pine: headings, body copy, dark icons */
+  --text-on-accent: #faf7f2; /* Warm Alabaster: text on Eucalyptus Leaf */
 
-  /* Supporting shades (derived, contrast-checked) */
-  --primary-hover: #9a3c27;
-  --primary-strong: #8f3722; /* terracotta text on soft backgrounds */
-  --primary-soft: #f7e6df;
-  --secondary-hover: #3d6247;
-  --secondary-strong: #3d6247;
-  --secondary-soft: #e5efe7;
-  --warning-soft: #fcefd3;
-  --warning-strong: #7a4f00; /* text/borders for form errors */
-  --muted-foreground: #5f554c; /* secondary text */
-  --border: #e4dacd; /* decorative borders (cards, dividers) */
-  --input: #857668; /* form field borders: 3:1 or better */
-  --ring: #b5482f; /* keyboard focus */
+  /* ---------------------------------------------------------------
+     2. Derived shades (same hues, darkened or mixed, contrast-checked)
+     --------------------------------------------------------------- */
+  --accent-strong: #44614f; /* Deep Eucalyptus: link text, active tab text, selected chips. 4.7:1 or better on every background */
+  --accent-wash: #dce1d3; /* Soft Sage 35% on Alabaster: hover highlights and selected backgrounds */
+  --accent-soft-hover: #96ad8c; /* Soft Sage, one step darker: secondary button hover */
+  --text-muted: #4e5d55; /* Muted Pine: hints and secondary text. 4.8:1 or better, footer included */
+  --border-strong: #8a7d6b; /* Sandstone Deep: form field borders, 3:1 or better (WCAG 1.4.11) */
 
-  --radius: 0.75rem;
-  --font-body: "Atkinson Hyperlegible", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    Arial, sans-serif;
+  /* Status colours: functional, warmed to sit in the palette */
+  --warning: #d9a752; /* Ochre, always with Deep Pine text */
+  --warning-soft: #f5e9d3;
+  --warning-strong: #7a5418; /* text and borders for form errors */
+  --danger: #a63a2b; /* Terracotta Brick: emergencies only (112) */
+
+  /* ---------------------------------------------------------------
+     3. Semantic aliases. Components use these names, so every section
+        picks up the palette without touching its code.
+     --------------------------------------------------------------- */
+  --background: var(--bg-primary);
+  --foreground: var(--text-primary);
+  --card: var(--bg-secondary);
+
+  --primary: var(--accent-primary);
+  --primary-foreground: var(--text-on-accent);
+  --primary-hover: var(--accent-primary-hover);
+  --primary-strong: var(--accent-strong);
+  --primary-soft: var(--accent-wash);
+
+  --secondary: var(--accent-soft);
+  --secondary-foreground: var(--text-primary);
+  --secondary-hover: var(--accent-soft-hover);
+  --secondary-strong: var(--text-primary);
+  --secondary-soft: var(--accent-soft);
+
+  --warning-foreground: var(--text-primary);
+  --danger-foreground: var(--text-on-accent);
+
+  --muted-foreground: var(--text-muted);
+  --border: var(--border-subtle);
+  --input: var(--border-strong);
+  --ring: var(--accent-primary);
+
+  /* Fonts: set by next/font in app/layout.tsx (Bitter 700 + Open Sans) */
+  --font-body: var(--font-open-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-display: var(--font-bitter), Georgia, Cambria, "Times New Roman", serif;
 }
 
 @theme inline {
@@ -74,12 +103,29 @@
   --color-popover-foreground: var(--foreground);
   --color-destructive: var(--warning-strong);
 
-  --font-sans: var(--font-body);
+  /* Pure white and black are not part of the palette: map them to Alabaster and Deep Pine,
+     so a stray `bg-white` or `text-black` still matches. */
+  --color-white: var(--bg-primary);
+  --color-black: var(--text-primary);
 
-  --radius-sm: calc(var(--radius) - 0.25rem);
-  --radius-md: var(--radius);
-  --radius-lg: calc(var(--radius) + 0.25rem);
-  --radius-xl: calc(var(--radius) + 0.5rem);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+
+  /* Soft corners, 8px to 16px (in px so they stay soft at the 18px root size) */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 16px;
+
+  /* Shadows: barely there, tinted with Deep Pine instead of black */
+  --shadow-2xs: 0 1px 1px rgba(44, 62, 53, 0.03);
+  --shadow-xs: 0 1px 2px rgba(44, 62, 53, 0.04);
+  --shadow-sm: 0 1px 2px rgba(44, 62, 53, 0.04), 0 2px 8px rgba(44, 62, 53, 0.05);
+  --shadow-md: 0 2px 4px rgba(44, 62, 53, 0.04), 0 6px 16px rgba(44, 62, 53, 0.06);
+  --shadow-lg: 0 4px 8px rgba(44, 62, 53, 0.04), 0 12px 28px rgba(44, 62, 53, 0.06);
+  --shadow-xl: 0 8px 16px rgba(44, 62, 53, 0.05), 0 20px 40px rgba(44, 62, 53, 0.06);
+  --shadow-soft: 0 1px 2px rgba(44, 62, 53, 0.03), 0 6px 20px rgba(44, 62, 53, 0.06);
 }
 
 /* 1rem = 18px (and it still scales with the user's browser font setting). */
@@ -91,8 +137,48 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-body);
-  line-height: 1.6;
+  font-weight: 400;
+  line-height: 1.65;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+@layer base {
+  /* Titles: Bitter 700. Body: Open Sans 400 (set on body above). */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--foreground);
+    letter-spacing: -0.005em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--accent-wash);
+    color: var(--text-primary);
+  }
+
+  hr {
+    border-color: var(--border);
+  }
+
+  /* Native checkboxes, radios and range sliders in Eucalyptus Leaf */
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"],
+  progress {
+    accent-color: var(--accent-primary);
+  }
 }
 
 :focus-visible {
