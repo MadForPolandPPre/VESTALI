@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import type { ItemSnapshot } from "../_lib/types";
 import { setRead, setSaved } from "../actions";
+import { useNotizieGuest } from "./guest-context";
 
 /** Saved / read state of one item, updated at once on screen and confirmed by the server. */
 export function useItemState(snapshot: ItemSnapshot, initialSaved: boolean, initialRead: boolean) {
@@ -11,6 +12,7 @@ export function useItemState(snapshot: ItemSnapshot, initialSaved: boolean, init
   const [status, setStatus] = useState("");
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
+  const guest = useNotizieGuest(); // null for members
 
   // Keep in step with the server after a refresh.
   useEffect(() => setSavedState(initialSaved), [initialSaved]);
@@ -22,6 +24,7 @@ export function useItemState(snapshot: ItemSnapshot, initialSaved: boolean, init
   }
 
   function toggleSaved() {
+    if (guest) return guest.askToLogin("per salvare le notizie da leggere dopo");
     const next = !saved;
     setSavedState(next);
     startTransition(async () => {
@@ -32,6 +35,7 @@ export function useItemState(snapshot: ItemSnapshot, initialSaved: boolean, init
   }
 
   function toggleRead() {
+    if (guest) return guest.askToLogin("per segnare le notizie che hai letto");
     const next = !read;
     setReadState(next);
     startTransition(async () => {
@@ -43,7 +47,7 @@ export function useItemState(snapshot: ItemSnapshot, initialSaved: boolean, init
 
   /** Called when the person opens the item: it counts as read. Quiet, no message. */
   function markOpened() {
-    if (read) return;
+    if (guest || read) return; // guests: the link opens normally, nothing is recorded
     setReadState(true);
     startTransition(async () => {
       const { ok } = await setRead({ read: true, key: snapshot.key });
