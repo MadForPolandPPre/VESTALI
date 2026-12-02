@@ -1,6 +1,6 @@
-import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/shared/page-header";
 import { createClient } from "@/lib/supabase/server";
+import { AiutoGuest } from "./components/AiutoGuest";
 import { HelpVolunteerClient } from "./components/HelpVolunteerClient";
 
 export default async function AiutoPage() {
@@ -9,8 +9,18 @@ export default async function AiutoPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // Guests: how it works, and a sign-in popup on "ask for help" and "volunteer".
+  // Never requests, names or neighborhoods (see "Guest mode" in AGENTS.md).
   if (!user) {
-    redirect("/accedi");
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Aiuto e Volontariato"
+          description="Chiedi una mano per le attività di tutti i giorni o offri il tuo tempo alla comunità."
+        />
+        <AiutoGuest />
+      </div>
+    );
   }
 
   // Run server-side expiration check on load so expired requests immediately transition

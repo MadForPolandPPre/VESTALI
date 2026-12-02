@@ -7,7 +7,7 @@ import { supabaseEnv } from "./env";
 const AUTH_PAGES = ["/accedi", "/registrati"];
 // Pages guests may open (guest mode). Everything else requires login: /profilo, /benvenuto,
 // and personal pages such as /notizie/salvati.
-const PUBLIC_PAGES = ["/home", "/storie", "/notizie", "/prevenzione", "/aiuto"];
+const PUBLIC_PAGES = ["/home", "/storie", "/notizie", "/prevenzione", "/aiuto", "/termini"];
 const PRIVATE_SUBPAGES = ["/notizie/salvati"];
 
 const startsWith = (path: string, page: string) => path === page || path.startsWith(`${page}/`);
