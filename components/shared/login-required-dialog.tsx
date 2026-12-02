@@ -46,7 +46,9 @@ export function LoginRequiredDialog({ open, onClose, reason }: LoginRequiredDial
       <h2 id={titleId} className="text-2xl font-bold">
         Serve un account
       </h2>
-      <p className="mt-2">Accedi o crea un account {reason}. È gratuito.</p>
+      {/* One text, and a new paragraph for each reason: browser translators (e.g. Chrome's) replace
+          page text, and React crashes if it later inserts text next to a replaced piece. */}
+      <p key={reason} className="mt-2">{`Accedi o crea un account ${reason}. È gratuito.`}</p>
       <div className="mt-6 flex flex-col gap-3">
         <Button asChild size="lg">
           <Link href={withReturnTo("/registrati", returnTo)}>Registrati</Link>

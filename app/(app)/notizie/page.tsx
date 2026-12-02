@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Bookmark, CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
+import { getOptionalUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { GuestSavedButton, NotizieGuestProvider } from "./_components/guest-context";
 import { DemoPersonaPicker } from "./_demo/persona-picker"; // TEMPORARY DEMO: remove with the _demo folder.
 import { LatestNews } from "./_components/latest-news";
 import { MedicalNote } from "./_components/medical-note";
@@ -16,7 +17,7 @@ import { buildHref, firstParam } from "./_lib/format";
 import { buildActiveTopics } from "./_lib/matching";
 import { getReadingState } from "./_lib/reading-state";
 import { STARTER_TOPICS } from "./_lib/topics";
-import { getUserTopics } from "./_lib/user-topics";
+import { NO_TOPICS, getUserTopics } from "./_lib/user-topics";
 
 export const metadata: Metadata = { title: "Notizie" };
 
@@ -27,16 +28,14 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function NotiziePage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
+  // Guests read Notizie too: general news (no personal topics), nothing saved or marked as read.
+  const user = await getOptionalUser();
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/accedi");
 
   const [userTopics, curated, reading] = await Promise.all([
-    getUserTopics(user.id),
+    user ? getUserTopics(user.id) : NO_TOPICS,
     getCuratedItems(supabase),
-    getReadingState(supabase, user.id),
+    user ? getReadingState(supabase, user.id) : { saved: new Set<string>(), read: new Set<string>() },
   ]);
 
   // Query string: ?argomento=<id> filters, ?letti=nascosti hides read items, ?altre=1 shows more news.
@@ -71,22 +70,26 @@ export default async function NotiziePage({ searchParams }: { searchParams: Sear
     .filter((card) => notHidden(card.key));
 
   return (
-    <>
+    <NotizieGuestProvider isGuest={!user}>
       <PageHeader
         title="Notizie"
         description="Notizie, consigli e approfondimenti sugli argomenti di salute che ti riguardano."
         actions={
-          <Button asChild variant="outline">
-            <Link href="/notizie/salvati">
-              <Bookmark aria-hidden="true" />
-              Da leggere dopo ({reading.saved.size})
-            </Link>
-          </Button>
+          user ? (
+            <Button asChild variant="outline">
+              <Link href="/notizie/salvati">
+                <Bookmark aria-hidden="true" />
+                Da leggere dopo ({reading.saved.size})
+              </Link>
+            </Button>
+          ) : (
+            <GuestSavedButton />
+          )
         }
       />
 
-      {/* TEMPORARY DEMO: remove the next line with the _demo folder. */}
-      <DemoPersonaPicker />
+      {/* TEMPORARY DEMO: remove the next line with the _demo folder. Members only. */}
+      {user && <DemoPersonaPicker />}
 
       <TopicFilter
         topics={myTopics}
@@ -161,7 +164,7 @@ export default async function NotiziePage({ searchParams }: { searchParams: Sear
           )}
         </section>
       </div>
-    </>
+    </NotizieGuestProvider>
   );
 }
 

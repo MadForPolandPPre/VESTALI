@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Card } from "@/components/shared/card";
 import { PageHeader } from "@/components/shared/page-header";
+import { getOptionalUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { NotizieGuestProvider } from "../../_components/guest-context";
 import { MedicalNote } from "../../_components/medical-note";
 import { LanguageNote } from "../../_components/news-card";
 import { NewsGrid } from "../../_components/news-grid";
@@ -31,16 +33,14 @@ export default async function ApprofondimentoPage({ params }: { params: Params }
   const { slug } = await params;
   if (!SLUG.test(slug)) notFound();
 
+  // Guests can read articles; saving and read marks open the login dialog.
+  const user = await getOptionalUser();
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/accedi");
 
   const [article, curated, reading] = await Promise.all([
     getCuratedArticle(supabase, slug),
     getCuratedItems(supabase),
-    getReadingState(supabase, user.id),
+    user ? getReadingState(supabase, user.id) : { saved: new Set<string>(), read: new Set<string>() },
   ]);
   if (!article) notFound();
 
@@ -75,7 +75,7 @@ export default async function ApprofondimentoPage({ params }: { params: Params }
     .filter(Boolean);
 
   return (
-    <>
+    <NotizieGuestProvider isGuest={!user}>
       <p className="mb-4">
         <Link
           href="/notizie"
@@ -143,6 +143,6 @@ export default async function ApprofondimentoPage({ params }: { params: Params }
           <NewsGrid items={relatedTips} reading={reading} />
         </section>
       )}
-    </>
+    </NotizieGuestProvider>
   );
 }

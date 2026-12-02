@@ -1,10 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { LOGIN_REQUIRED, requireUser } from "@/lib/auth";
 import { setReadSchema, setSavedSchema } from "./_lib/item-schema";
 
-type Result = { ok: boolean };
+type Result = { ok: boolean; loginRequired?: boolean };
 
 function refresh() {
   revalidatePath("/notizie");
@@ -17,11 +17,9 @@ export async function setSaved(input: unknown): Promise<Result> {
   const parsed = setSavedSchema.safeParse(input);
   if (!parsed.success) return { ok: false };
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false };
+  const auth = await requireUser();
+  if (!auth) return LOGIN_REQUIRED;
+  const { supabase, user } = auth;
 
   const { saved, item } = parsed.data;
   // Row Level Security also limits both operations to the person's own rows.
@@ -53,11 +51,9 @@ export async function setRead(input: unknown): Promise<Result> {
   const parsed = setReadSchema.safeParse(input);
   if (!parsed.success) return { ok: false };
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false };
+  const auth = await requireUser();
+  if (!auth) return LOGIN_REQUIRED;
+  const { supabase, user } = auth;
 
   const { read, key } = parsed.data;
   const { error } = read

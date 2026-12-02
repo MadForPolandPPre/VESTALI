@@ -34,8 +34,8 @@ These rules apply to every person and every AI assistant working in this repo. I
 
 People can use part of the site without an account. The same rules apply on every page:
 
-- **Guests can:** browse Home (guest version), read published stories, read Notizie and Prevenzione, read what Aiuto is about, and use the "Chiama 112" button.
-- **Guests cannot:** post, react to, save or report stories; ask for or offer help; track habits; get AI advice; open `/profilo`.
+- **Guests can:** browse Home (guest version), read published stories, read Notizie (news, tips and articles) and Prevenzione, read what Aiuto is about, and use the emergency buttons.
+- **Guests cannot:** post, react to, save or report stories; ask for or offer help; track habits; get AI advice; save news or mark them as read; open `/profilo`.
 - Restricted actions **stay visible**: tapping them opens the "Serve un account" dialog instead of failing.
 - The rules are enforced **on the server and in the database**, not only hidden in the interface.
 
@@ -74,13 +74,13 @@ The reason completes the sentence "Accedi o crea un account …". After login or
 
 **Database:** guests use the public key with no session (Postgres role `anon`).
 
-- Never add policies `to anon` or `to public` that write data. Write policies are `to authenticated` and check `auth.uid()`.
+- Never add policies `to anon` or `to public` that write data. Write policies are `to authenticated` and check `auth.uid()`. Read-only public content can be readable by `anon` (today: published `news_curated` rows).
 - New functions: `revoke execute ... from public, anon` and grant only to `authenticated`, unless guests really need them.
 - Stories: read published stories through `published_stories()`, which never returns `author_id` (it returns `is_mine` instead), so "Anonimo" stories can't be linked to their author. The `stories` table is readable only by its author.
 
 **Aiuto:** guests only see an explanation of how it works, **never help requests, names or neighborhoods**: that would expose vulnerable people.
 
-**Section owners:** Notizie is a public route, but its pages still send guests to `/accedi`. Apply the rules above in your section. Aiuto shows guests `AiutoGuest` (how it works + login dialog).
+**Per section:** Aiuto shows guests `AiutoGuest` (how it works + login dialog). Notizie is readable by guests: `NotizieGuestProvider` makes saving and read marks open the login dialog; `/notizie/salvati` still needs login.
 
 ## Content limits
 
