@@ -3,7 +3,7 @@ import { ArrowRight, BookOpen, HandHeart, ListChecks, PenLine, Sparkles } from "
 import { Card } from "@/components/shared/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
-import { SITE_NAME } from "@/lib/site";
+import { SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { EmergencyButtons } from "./emergency-call";
 import { PlanCard } from "./plan-card";
@@ -40,12 +40,19 @@ export async function GuestHome() {
 
   return (
     <div className="grid max-w-3xl gap-6">
+      {/* Same header shape as the members' Home (title, one short line, emergency buttons),
+          so the 112 and 116 117 buttons keep their full size. The welcome text goes below. */}
       <PageHeader
         className="mb-0"
         title={`Benvenuti su ${SITE_NAME}`}
-        description="Uno spazio per prendersi cura di sé a ogni età. Chi è giovane costruisce abitudini sane e fa prevenzione presto, chi è più grande resta attivo e al sicuro. E tutti possono aiutarsi a vicenda."
+        description={SITE_TAGLINE}
         actions={<EmergencyButtons />}
       />
+
+      <p className="max-w-2xl text-lg">
+        Uno spazio per prendersi cura di sé a ogni età. Chi è giovane costruisce abitudini sane e fa prevenzione
+        presto, chi è più grande resta attivo e al sicuro. E tutti possono aiutarsi a vicenda.
+      </p>
 
       <PlanCard saved={null} guest />
 

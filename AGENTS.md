@@ -80,7 +80,7 @@ The reason completes the sentence "Accedi o crea un account …". After login or
 
 **Aiuto:** guests only see an explanation of how it works, **never help requests, names or neighborhoods**: that would expose vulnerable people.
 
-**Section owners:** Aiuto and Notizie are public routes, but their pages still send guests to `/accedi`. Apply the rules above in your section.
+**Section owners:** Notizie is a public route, but its pages still send guests to `/accedi`. Apply the rules above in your section. Aiuto shows guests `AiutoGuest` (how it works + login dialog).
 
 ## Content limits
 
