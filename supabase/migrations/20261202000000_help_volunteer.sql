@@ -107,32 +107,40 @@ alter table public.assistance_requests enable row level security;
 -- Helper function to check user blocking symmetrically
 create or replace function public.is_blocked_between(user_a uuid, user_b uuid)
 returns boolean
-language sql
+language plpgsql
 stable
 security definer
 set search_path = public
 as $$
+begin
+  return (
   select exists (
     select 1 from public.user_blocks
     where (blocker_id = user_a and blocked_id = user_b)
        or (blocker_id = user_b and blocked_id = user_a)
+  )
   );
+end;
 $$;
 
 -- Helper function to check if viewer is accepted volunteer for request
 create or replace function public.is_accepted_volunteer(req_id uuid, viewer_id uuid)
 returns boolean
-language sql
+language plpgsql
 stable
 security definer
 set search_path = public
 as $$
+begin
+  return (
   select exists (
     select 1 from public.volunteer_offers
     where request_id = req_id
       and volunteer_id = viewer_id
       and status = 'accepted'
+  )
   );
+end;
 $$;
 
 -- 4. User Blocks (created before request/offer policies that reference it)
@@ -197,7 +205,7 @@ select
   end as effective_status,
   r.created_at,
   r.updated_at,
-  p.full_name as requester_name,
+  (p.first_name || ' ' || left(p.last_name, 1) || '.') as requester_name,
   p.city as requester_city,
   p.verification_level as requester_verification_level,
   p.verification_note as requester_verification_note
@@ -327,22 +335,6 @@ create index if not exists idx_conversations_participants
 
 alter table public.conversations enable row level security;
 
-create policy "Participants and authorized moderators can view conversations"
-  on public.conversations for select
-  to authenticated
-  using (
-    auth.uid() in (requester_id, volunteer_id)
-    or (
-      exists (
-        select 1 from public.profiles p where p.id = auth.uid() and p.is_moderator = true
-      )
-      and exists (
-        select 1 from public.moderation_reports mr
-        where mr.target_conversation_id = id and mr.status in ('open', 'investigating')
-      )
-    )
-  );
-
 create policy "Participants can create conversation on offer"
   on public.conversations for insert
   to authenticated
@@ -363,26 +355,6 @@ create table if not exists public.messages (
 create index if not exists idx_messages_conversation on public.messages (conversation_id, created_at asc);
 
 alter table public.messages enable row level security;
-
-create policy "Participants and investigating moderators can view messages"
-  on public.messages for select
-  to authenticated
-  using (
-    exists (
-      select 1 from public.conversations c
-      where c.id = conversation_id
-        and (
-          auth.uid() in (c.requester_id, c.volunteer_id)
-          or (
-            exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_moderator = true)
-            and exists (
-              select 1 from public.moderation_reports mr
-              where mr.target_conversation_id = c.id and mr.status in ('open', 'investigating')
-            )
-          )
-        )
-    )
-  );
 
 create policy "Unblocked participants can send messages"
   on public.messages for insert
@@ -502,6 +474,43 @@ create policy "Moderators can update reports"
   using (
     exists (
       select 1 from public.profiles p where p.id = auth.uid() and p.is_moderator = true
+    )
+  );
+
+-- 8b. Read policies that need moderation_reports (created just above)
+create policy "Participants and authorized moderators can view conversations"
+  on public.conversations for select
+  to authenticated
+  using (
+    auth.uid() in (requester_id, volunteer_id)
+    or (
+      exists (
+        select 1 from public.profiles p where p.id = auth.uid() and p.is_moderator = true
+      )
+      and exists (
+        select 1 from public.moderation_reports mr
+        where mr.target_conversation_id = conversations.id and mr.status in ('open', 'investigating')
+      )
+    )
+  );
+
+create policy "Participants and investigating moderators can view messages"
+  on public.messages for select
+  to authenticated
+  using (
+    exists (
+      select 1 from public.conversations c
+      where c.id = conversation_id
+        and (
+          auth.uid() in (c.requester_id, c.volunteer_id)
+          or (
+            exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_moderator = true)
+            and exists (
+              select 1 from public.moderation_reports mr
+              where mr.target_conversation_id = c.id and mr.status in ('open', 'investigating')
+            )
+          )
+        )
     )
   );
 

@@ -35,7 +35,7 @@ export async function getStorySignals(userId: string): Promise<StorySignals> {
 
   const [conditions, profileRes, topicsRes] = await Promise.all([
     readHealthSignalsSafe(userId),
-    supabase.from("profiles").select("age_group, birth_date").eq("id", userId).maybeSingle(),
+    supabase.from("profiles_with_age_group").select("age_group, birth_date").eq("id", userId).maybeSingle(),
     supabase.from("user_story_topics").select("topics").eq("user_id", userId).maybeSingle(),
   ]);
 
