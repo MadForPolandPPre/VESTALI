@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BookOpen, PenSquare, SlidersHorizontal } from "lucide-react";
+import { BookOpen, CircleCheck, PenSquare, SlidersHorizontal } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useLoginRequired } from "@/components/shared/login-required-dialog";
 import { PageHeader } from "@/components/shared/page-header";
@@ -46,6 +46,8 @@ export function StorieClient({
   showOnboarding,
 }: StorieClientProps) {
   const [tab, setTab] = useState<FeedTab>(isGuest ? "recenti" : "per_te");
+  // Shown after a story is published, so the author knows where to find it.
+  const [notice, setNotice] = useState<string | null>(null);
   const { askToLogin, loginDialog } = useLoginRequired();
   const [topicFilter, setTopicFilter] = useState<StoryTopic | "all">("all");
   const [typeFilter, setTypeFilter] = useState<StoryType | "all">("all");
@@ -88,6 +90,7 @@ export function StorieClient({
   function openNewStory() {
     if (isGuest) return askToLogin("per raccontare la tua storia");
     setEditingStory(null);
+    setNotice(null);
     setFormOpen(true);
   }
 
@@ -137,10 +140,29 @@ export function StorieClient({
             setEditingStory(null);
           }}
           onSuccess={() => {
+            const edited = editingStory !== null;
             setFormOpen(false);
             setEditingStory(null);
+            // The newest story is at the top of "Recenti"; filters could hide it.
+            clearFilters();
+            setTab("recenti");
+            setNotice(
+              edited
+                ? "Storia aggiornata. La trovi in «Recenti»."
+                : "Storia pubblicata. La trovi qui sotto, in cima a «Recenti».",
+            );
           }}
         />
+      )}
+
+      {notice && (
+        <p
+          role="status"
+          className="flex items-start gap-3 rounded-xl border border-primary bg-primary-soft p-4 text-lg font-bold text-primary-strong"
+        >
+          <CircleCheck aria-hidden="true" className="mt-1 size-6 shrink-0" />
+          {notice}
+        </p>
       )}
 
       {/* Author's stories currently under review */}
