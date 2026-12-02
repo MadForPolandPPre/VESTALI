@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ExternalLink, Sun, TriangleAlert, Wind } from "lucide-react";
 import { Card } from "@/components/shared/card";
 import { PageHeader } from "@/components/shared/page-header";
@@ -187,6 +188,9 @@ export default async function HomePage() {
               </li>
             ))}
           </ul>
+          <Link href="/prevenzione" className="mt-6 inline-block font-bold text-primary-strong underline decoration-secondary decoration-2 underline-offset-4 hover:text-foreground hover:decoration-primary-strong">
+            Tutti gli esami e i vaccini
+          </Link>
         </Card>
       )}
 
