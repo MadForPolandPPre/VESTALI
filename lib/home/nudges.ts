@@ -32,7 +32,7 @@ const NUDGES: Record<NudgeId, Omit<Nudge, "id">> = {
   relazioni: {
     noticed: "Negli ultimi 3 giorni non hai segnato di aver parlato con qualcuno.",
     ideas: ["Chiama una persona a cui vuoi bene.", "Scambia due parole con un vicino o in negozio.", "Dai un'occhiata alla sezione Aiuto e Volontariato."],
-    topic: "Relazioni",
+    topic: "Solitudine",
   },
   fumo: {
     noticed: "Questa settimana hai segnato sigarette in quasi tutti i giorni.",
