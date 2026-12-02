@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { ExternalLink, Sun, TriangleAlert, Wind } from "lucide-react";
 import { Card } from "@/components/shared/card";
 import { PageHeader } from "@/components/shared/page-header";
@@ -10,9 +9,11 @@ import { BUILT_IN_HABITS, builtInHabit, logKey, type LogMap, type TrackedHabit }
 import { selectNudges, type DismissedNudges } from "@/lib/home/nudges";
 import { preventionForAge } from "@/lib/home/prevention";
 import { getTodayWeather } from "@/lib/home/weather";
+import { getOptionalUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ageInYears } from "@/lib/validation";
 import { EmergencyButtons } from "./emergency-call";
+import { GuestHome } from "./guest-home";
 import { HabitsCard } from "./habits-card";
 import { NudgesCard } from "./nudges-card";
 import { PlanCard, type SavedPlan } from "./plan-card";
@@ -30,11 +31,10 @@ function greeting(hour: number) {
 }
 
 export default async function HomePage() {
+  // Guests get a welcome page; members see their Home exactly as before.
+  const user = await getOptionalUser();
+  if (!user) return <GuestHome />;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/accedi");
 
   const today = romeDate();
   const week = lastDays(7, today);

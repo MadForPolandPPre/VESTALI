@@ -3,6 +3,7 @@
 import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { LOGIN_REQUIRED, requireUser } from "@/lib/auth";
 import { getHealthSignals } from "@/lib/health";
 import { getActivityAdvice, hasAiKey, type Advice, type AdviceContext } from "@/lib/home/advice";
 import { getActiveAlerts } from "@/lib/home/alerts";
@@ -12,27 +13,17 @@ import { BUILT_IN_HABITS, CUSTOM_PREFIX, MAX_CUSTOM_LABEL, builtInHabit } from "
 import { REMIND_LATER_DAYS } from "@/lib/home/nudges";
 import { hasWarningSigns } from "@/lib/home/symptoms";
 import { getTodayWeather } from "@/lib/home/weather";
-import { createClient } from "@/lib/supabase/server";
 import { readStoryTips } from "./story-tips";
 
-type Result = { ok: true } | { ok: false; error: string };
+type Result = { ok: true } | { ok: false; error: string; loginRequired?: true };
 const GENERIC_ERROR = "Non è stato possibile salvare. Riprova tra qualche minuto.";
-const SESSION_ERROR = "La sessione è scaduta. Esci e accedi di nuovo.";
-
-async function currentUser() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  return { supabase, user };
-}
 
 /* ---------- "Cosa fai oggi?" ---------- */
 
 export type PlanResult =
   | { kind: "symptoms" }
   | { kind: "advice"; plan: string; advice: Advice; source: "ai" | "fallback"; limitReached: boolean }
-  | { kind: "error"; error: string };
+  | { kind: "error"; error: string; loginRequired?: true };
 
 const planSchema = z
   .string()
@@ -48,8 +39,9 @@ export async function askAdvice(input: unknown): Promise<PlanResult> {
   // Warning signs: no activity advice, no AI call, nothing saved.
   if (hasWarningSigns(plan)) return { kind: "symptoms" };
 
-  const { supabase, user } = await currentUser();
-  if (!user) return { kind: "error", error: SESSION_ERROR };
+  const auth = await requireUser();
+  if (!auth) return { kind: "error", error: LOGIN_REQUIRED.error, loginRequired: true };
+  const { supabase, user } = auth;
 
   const { data: profile } = await supabase
     .from("profiles_with_age_group")
@@ -88,6 +80,17 @@ export async function askAdvice(input: unknown): Promise<PlanResult> {
   return { kind: "advice", plan, advice: result.advice, source: result.source, limitReached };
 }
 
+/** Guests: same symptom check, then rule-based advice only. No AI call, nothing saved. */
+export async function askGuestAdvice(input: unknown): Promise<PlanResult> {
+  const parsed = planSchema.safeParse(input);
+  if (!parsed.success) return { kind: "error", error: parsed.error.issues[0].message };
+  const plan = parsed.data;
+  if (hasWarningSigns(plan)) return { kind: "symptoms" };
+
+  const advice = fallbackAdvice(plan, { ageGroup: "young", conditions: [], weather: null, alerts: [] });
+  return { kind: "advice", plan, advice, source: "fallback", limitReached: false };
+}
+
 /* ---------- Habits ---------- */
 
 const selectionSchema = z.object({ keys: z.array(z.string().max(60)).max(40) });
@@ -99,8 +102,9 @@ export async function saveHabitSelection(input: unknown): Promise<Result> {
   const selected = new Set(parsed.data.keys);
   if (selected.size === 0) return { ok: false, error: "Scegli almeno un'abitudine." };
 
-  const { supabase, user } = await currentUser();
-  if (!user) return { ok: false, error: SESSION_ERROR };
+  const auth = await requireUser();
+  if (!auth) return LOGIN_REQUIRED;
+  const { supabase, user } = auth;
 
   const { data: existing } = await supabase.from("user_habits").select("habit_key, kind, label").eq("user_id", user.id);
   const known = new Map((existing ?? []).map((h) => [h.habit_key as string, h]));
@@ -141,8 +145,9 @@ export async function logHabit(input: unknown): Promise<Result> {
     return { ok: false, error: "Puoi modificare solo oggi e ieri." };
   }
 
-  const { supabase, user } = await currentUser();
-  if (!user) return { ok: false, error: SESSION_ERROR };
+  const auth = await requireUser();
+  if (!auth) return LOGIN_REQUIRED;
+  const { supabase, user } = auth;
 
   const { data: habit } = await supabase
     .from("user_habits")
@@ -176,8 +181,9 @@ export async function addTipAsHabit(input: unknown): Promise<Result> {
   const parsed = tipSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: GENERIC_ERROR };
 
-  const { supabase, user } = await currentUser();
-  if (!user) return { ok: false, error: SESSION_ERROR };
+  const auth = await requireUser();
+  if (!auth) return LOGIN_REQUIRED;
+  const { supabase, user } = auth;
 
   const tips = await readStoryTips(supabase, user.id);
   const tip = tips?.find((t) => String(t.id) === String(parsed.data.tipId));
@@ -206,8 +212,9 @@ export async function removeTip(input: unknown): Promise<Result> {
   const parsed = tipSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: GENERIC_ERROR };
 
-  const { supabase, user } = await currentUser();
-  if (!user) return { ok: false, error: SESSION_ERROR };
+  const auth = await requireUser();
+  if (!auth) return LOGIN_REQUIRED;
+  const { supabase, user } = auth;
 
   const { error } = await supabase.from("habit_suggestions").delete().eq("id", parsed.data.tipId).eq("user_id", user.id);
   if (error) return { ok: false, error: "Non è stato possibile rimuovere il consiglio. Riprova." };
@@ -226,8 +233,9 @@ export async function dismissNudge(input: unknown): Promise<Result> {
   const parsed = dismissSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: GENERIC_ERROR };
 
-  const { supabase, user } = await currentUser();
-  if (!user) return { ok: false, error: SESSION_ERROR };
+  const auth = await requireUser();
+  if (!auth) return LOGIN_REQUIRED;
+  const { supabase, user } = auth;
 
   const { data: settings } = await supabase
     .from("home_settings")
@@ -249,8 +257,9 @@ export async function setStoriesFromHabits(input: unknown): Promise<Result> {
   const parsed = z.boolean().safeParse(input);
   if (!parsed.success) return { ok: false, error: GENERIC_ERROR };
 
-  const { supabase, user } = await currentUser();
-  if (!user) return { ok: false, error: SESSION_ERROR };
+  const auth = await requireUser();
+  if (!auth) return LOGIN_REQUIRED;
+  const { supabase, user } = auth;
 
   const { error } = await supabase
     .from("home_settings")

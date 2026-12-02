@@ -39,7 +39,8 @@ export type StoryStatus = "published" | "in_revisione" | "hidden";
 
 export interface StoryRecord {
   id: string;
-  author_id: string;
+  /** True for the logged-in user's own stories. Stories never carry author_id (see published_stories()). */
+  is_mine: boolean;
   author_signature: string;
   is_over_50: boolean;
   written_on_behalf: boolean;

@@ -5,10 +5,11 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { withReturnTo } from "@/lib/return-to";
 import { login, type AuthResult } from "../actions";
 import { FieldError, FormAlert } from "../form-message";
 
-export function LoginForm() {
+export function LoginForm({ returnTo }: { returnTo: string | null }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [result, setResult] = useState<AuthResult>({});
@@ -18,8 +19,8 @@ export function LoginForm() {
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     startTransition(async () => {
-      // On success the server redirects to /home.
-      setResult((await login({ email, password })) ?? {});
+      // On success the server redirects to returnTo (or /home).
+      setResult((await login({ email, password, returnTo })) ?? {});
     });
   }
 
@@ -65,7 +66,7 @@ export function LoginForm() {
 
       <p className="mt-6 text-center">
         Non hai ancora un account?{" "}
-        <Link href="/registrati" className="font-bold text-primary-strong underline decoration-secondary decoration-2 underline-offset-4 hover:text-foreground hover:decoration-primary-strong">
+        <Link href={withReturnTo("/registrati", returnTo)} className="font-bold text-primary-strong underline decoration-secondary decoration-2 underline-offset-4 hover:text-foreground hover:decoration-primary-strong">
           Registrati
         </Link>
       </p>

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { LOGIN_REQUIRED, requireUser } from "@/lib/auth";
 import { REPORT_REASONS, STORY_TOPICS, STORY_TYPES } from "@/lib/stories/constants";
 import { checkStoryContent } from "@/lib/stories/moderation";
 
@@ -52,6 +52,7 @@ const storySchema = z
 export interface StoryActionResult {
   ok: boolean;
   error?: string;
+  loginRequired?: boolean;
   flagged?: boolean;
   explanation?: string | null;
   isSelfHarm?: boolean;
@@ -61,14 +62,9 @@ export async function createOrUpdateStoryAction(
   storyId: string | null,
   rawInput: unknown
 ): Promise<StoryActionResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { ok: false, error: "Devi accedere per pubblicare una storia." };
-  }
+  const auth = await requireUser();
+  if (!auth) return LOGIN_REQUIRED;
+  const { supabase, user } = auth;
 
   const parsed = storySchema.safeParse(rawInput);
   if (!parsed.success) {
@@ -152,15 +148,13 @@ export async function createOrUpdateStoryAction(
   return { ok: true };
 }
 
-export async function deleteStoryAction(storyId: string): Promise<{ ok: boolean; error?: string }> {
+export async function deleteStoryAction(storyId: string): Promise<{ ok: boolean; error?: string; loginRequired?: boolean }> {
   const idParsed = z.string().uuid().safeParse(storyId);
   if (!idParsed.success) return { ok: false, error: "Storia non valida." };
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Accesso richiesto." };
+  const auth = await requireUser();
+  if (!auth) return LOGIN_REQUIRED;
+  const { supabase, user } = auth;
 
   const { error } = await supabase
     .from("stories")
@@ -174,15 +168,13 @@ export async function deleteStoryAction(storyId: string): Promise<{ ok: boolean;
   return { ok: true };
 }
 
-export async function toggleHelpfulAction(storyId: string): Promise<{ ok: boolean }> {
+export async function toggleHelpfulAction(storyId: string): Promise<{ ok: boolean; loginRequired?: boolean }> {
   const idParsed = z.string().uuid().safeParse(storyId);
   if (!idParsed.success) return { ok: false };
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false };
+  const auth = await requireUser();
+  if (!auth) return LOGIN_REQUIRED;
+  const { supabase, user } = auth;
 
   const { data: existing } = await supabase
     .from("story_helpful")
@@ -207,15 +199,13 @@ export async function toggleHelpfulAction(storyId: string): Promise<{ ok: boolea
   return { ok: true };
 }
 
-export async function toggleSaveStoryAction(storyId: string): Promise<{ ok: boolean }> {
+export async function toggleSaveStoryAction(storyId: string): Promise<{ ok: boolean; loginRequired?: boolean }> {
   const idParsed = z.string().uuid().safeParse(storyId);
   if (!idParsed.success) return { ok: false };
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false };
+  const auth = await requireUser();
+  if (!auth) return LOGIN_REQUIRED;
+  const { supabase, user } = auth;
 
   const { data: existing } = await supabase
     .from("story_saves")
@@ -243,7 +233,7 @@ export async function toggleSaveStoryAction(storyId: string): Promise<{ ok: bool
 export async function addTipToHabitsAction(
   storyId: string,
   tipText: string
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; error?: string; loginRequired?: boolean }> {
   const parsed = z
     .object({
       storyId: z.string().uuid(),
@@ -253,11 +243,9 @@ export async function addTipToHabitsAction(
 
   if (!parsed.success) return { ok: false, error: "Consiglio non valido." };
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Accesso richiesto." };
+  const auth = await requireUser();
+  if (!auth) return LOGIN_REQUIRED;
+  const { supabase, user } = auth;
 
   const { error } = await supabase.from("habit_suggestions").upsert(
     {
@@ -277,7 +265,7 @@ export async function addTipToHabitsAction(
 export async function reportStoryAction(
   storyId: string,
   reason: string
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; error?: string; loginRequired?: boolean }> {
   const parsed = z
     .object({
       storyId: z.string().uuid(),
@@ -287,11 +275,9 @@ export async function reportStoryAction(
 
   if (!parsed.success) return { ok: false, error: "Motivo non valido." };
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Accesso richiesto." };
+  const auth = await requireUser();
+  if (!auth) return LOGIN_REQUIRED;
+  const { supabase, user } = auth;
 
   const { error } = await supabase.from("story_reports").insert({
     reporter_id: user.id,
@@ -310,15 +296,13 @@ export async function reportStoryAction(
   return { ok: true };
 }
 
-export async function saveUserTopicsAction(topics: string[]): Promise<{ ok: boolean }> {
+export async function saveUserTopicsAction(topics: string[]): Promise<{ ok: boolean; loginRequired?: boolean }> {
   const parsed = z.array(z.enum(STORY_TOPICS)).safeParse(topics);
   if (!parsed.success) return { ok: false };
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false };
+  const auth = await requireUser();
+  if (!auth) return LOGIN_REQUIRED;
+  const { supabase, user } = auth;
 
   await supabase.from("user_story_topics").upsert(
     {

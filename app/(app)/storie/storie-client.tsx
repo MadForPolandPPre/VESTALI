@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { BookOpen, PenSquare, SlidersHorizontal } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
+import { useLoginRequired } from "@/components/shared/login-required-dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -19,7 +20,8 @@ import { StoryForm } from "./story-form";
 import { TopicOnboarding } from "./topic-onboarding";
 
 interface StorieClientProps {
-  currentUserId: string;
+  /** Guests: read-only "Recenti" feed; every write action opens the "Serve un account" dialog. */
+  isGuest: boolean;
   forYouStories: RankedStory[];
   recentStories: StoryRecord[];
   myReviewStories: StoryRecord[];
@@ -33,7 +35,7 @@ interface StorieClientProps {
 type FeedTab = "per_te" | "recenti" | "salvate";
 
 export function StorieClient({
-  currentUserId,
+  isGuest,
   forYouStories,
   recentStories,
   myReviewStories,
@@ -43,7 +45,8 @@ export function StorieClient({
   initialChosenTopics,
   showOnboarding,
 }: StorieClientProps) {
-  const [tab, setTab] = useState<FeedTab>("per_te");
+  const [tab, setTab] = useState<FeedTab>(isGuest ? "recenti" : "per_te");
+  const { askToLogin, loginDialog } = useLoginRequired();
   const [topicFilter, setTopicFilter] = useState<StoryTopic | "all">("all");
   const [typeFilter, setTypeFilter] = useState<StoryType | "all">("all");
   const [over50Only, setOver50Only] = useState(false);
@@ -83,6 +86,7 @@ export function StorieClient({
   }
 
   function openNewStory() {
+    if (isGuest) return askToLogin("per raccontare la tua storia");
     setEditingStory(null);
     setFormOpen(true);
   }
@@ -103,7 +107,9 @@ export function StorieClient({
               type="button"
               variant="outline"
               size="lg"
-              onClick={() => setTopicsEditorOpen((prev) => !prev)}
+              onClick={() =>
+                isGuest ? askToLogin("per scegliere i tuoi argomenti") : setTopicsEditorOpen((prev) => !prev)
+              }
             >
               <SlidersHorizontal className="mr-2 h-5 w-5" aria-hidden="true" />
               I miei argomenti
@@ -144,7 +150,8 @@ export function StorieClient({
             <StoryCard
               key={story.id}
               story={story}
-              currentUserId={currentUserId}
+              isGuest={isGuest}
+              onRequireLogin={askToLogin}
               isHelpful={helpfulSet.has(story.id)}
               isSaved={savedSet.has(story.id)}
               isHabitAdded={habitSet.has(story.id)}
@@ -166,7 +173,10 @@ export function StorieClient({
             { id: "recenti", label: "Recenti" },
             { id: "salvate", label: "Salvate" },
           ] as const
-        ).map((item) => {
+        )
+          // Guests only see "Recenti": "Per te" and "Salvate" need an account.
+          .filter((item) => !isGuest || item.id === "recenti")
+          .map((item) => {
           const active = tab === item.id;
           return (
             <button
@@ -281,7 +291,8 @@ export function StorieClient({
             <StoryCard
               key={story.id}
               story={story}
-              currentUserId={currentUserId}
+              isGuest={isGuest}
+              onRequireLogin={askToLogin}
               isHelpful={helpfulSet.has(story.id)}
               isSaved={savedSet.has(story.id)}
               isHabitAdded={habitSet.has(story.id)}
@@ -291,6 +302,8 @@ export function StorieClient({
           ))}
         </div>
       )}
+
+      {loginDialog}
     </div>
   );
 }

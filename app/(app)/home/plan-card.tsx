@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Backpack, Ban, CloudSun, HeartPulse, Sparkles, Stethoscope } from "lucide-react";
 import { FieldError } from "@/app/(auth)/form-message";
@@ -9,14 +10,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Advice } from "@/lib/home/advice";
 import { cn } from "@/lib/utils";
-import { askAdvice, type PlanResult } from "./actions";
+import { askAdvice, askGuestAdvice, type PlanResult } from "./actions";
 import { Call112 } from "./call-112";
 
 const CHIPS = ["camminata", "escursione", "giardinaggio", "nuoto", "bicicletta", "palestra", "spesa", "visita a parenti"];
 
 export type SavedPlan = { plan: string; advice: Advice; source: "ai" | "fallback"; limitReached: boolean } | null;
 
-export function PlanCard({ saved }: { saved: SavedPlan }) {
+/** `guest`: rule-based advice only, nothing saved, with an invitation to sign up. */
+export function PlanCard({ saved, guest = false }: { saved: SavedPlan; guest?: boolean }) {
   const [text, setText] = useState("");
   const [result, setResult] = useState<PlanResult | null>(saved ? { kind: "advice", ...saved } : null);
   const [error, setError] = useState<string>();
@@ -25,7 +27,7 @@ export function PlanCard({ saved }: { saved: SavedPlan }) {
   function ask(plan: string) {
     setError(undefined);
     startTransition(async () => {
-      const answer = await askAdvice(plan);
+      const answer = await (guest ? askGuestAdvice : askAdvice)(plan);
       if (answer?.kind === "error") setError(answer.error);
       else if (answer) setResult(answer);
     });
@@ -89,7 +91,7 @@ export function PlanCard({ saved }: { saved: SavedPlan }) {
             <Call112 size="lg" className="mt-6 w-full" />
           </div>
         )}
-        {result?.kind === "advice" && <AdviceView {...result} />}
+        {result?.kind === "advice" && <AdviceView {...result} guest={guest} />}
       </div>
     </Card>
   );
@@ -100,11 +102,13 @@ function AdviceView({
   advice,
   source,
   limitReached,
+  guest,
 }: {
   plan: string;
   advice: Advice;
   source: "ai" | "fallback";
   limitReached: boolean;
+  guest: boolean;
 }) {
   return (
     <section className="mt-8 border-t-2 border-border pt-6" aria-labelledby="advice-title">
@@ -134,6 +138,16 @@ function AdviceView({
         {source === "ai" ? "Scritti con l'aiuto dell'intelligenza artificiale. " : ""}
         Sono consigli generali di benessere, non consigli medici.
       </p>
+      {guest && (
+        <p className="mt-3">
+          <Link
+            href="/registrati?next=%2Fhome"
+            className="font-bold text-primary-strong underline decoration-secondary decoration-2 underline-offset-4 hover:text-foreground"
+          >
+            Registrati per consigli su misura per te
+          </Link>
+        </p>
+      )}
     </section>
   );
 }

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, CircleUserRound, HandHeart, House, Newspaper, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { withReturnTo } from "@/lib/return-to";
 import { SITE_NAME } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
@@ -20,7 +22,7 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children, isLoggedIn }: { children: React.ReactNode; isLoggedIn: boolean }) {
   const pathname = usePathname();
   const onProfile = isActive(pathname, "/profilo");
 
@@ -40,20 +42,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="inline-flex min-h-12 items-center gap-3 rounded-lg font-heading text-2xl font-bold text-foreground"
           >
             <Logo />
-            {SITE_NAME}
+            {/* Guests also see two buttons here: on narrow phones keep the logo, hide the name visually. */}
+            <span className={isLoggedIn ? undefined : "sr-only min-[440px]:not-sr-only"}>{SITE_NAME}</span>
           </Link>
-          {/* "Esci" lives on the Profile page, so it can't be tapped by mistake here. */}
-          <Link
-            href="/profilo"
-            aria-current={onProfile ? "page" : undefined}
-            className={cn(
-              "inline-flex min-h-12 items-center gap-2 rounded-lg px-3 font-bold hover:bg-primary-soft hover:text-primary-strong",
-              onProfile && "bg-primary-soft text-primary-strong",
-            )}
-          >
-            <CircleUserRound aria-hidden="true" className="size-6" />
-            Profilo
-          </Link>
+          {/* Members: "Esci" lives on the Profile page, so it can't be tapped by mistake here. */}
+          {isLoggedIn ? (
+            <Link
+              href="/profilo"
+              aria-current={onProfile ? "page" : undefined}
+              className={cn(
+                "inline-flex min-h-12 items-center gap-2 rounded-lg px-3 font-bold hover:bg-primary-soft hover:text-primary-strong",
+                onProfile && "bg-primary-soft text-primary-strong",
+              )}
+            >
+              <CircleUserRound aria-hidden="true" className="size-6" />
+              Profilo
+            </Link>
+          ) : (
+            // Guests: after logging in or signing up, they come back to this page.
+            <div className="flex shrink-0 items-center gap-2">
+              <Button asChild variant="secondary" size="sm" className="px-3 sm:px-4">
+                <Link href={withReturnTo("/accedi", pathname)}>Accedi</Link>
+              </Button>
+              <Button asChild size="sm" className="px-3 sm:px-4">
+                <Link href={withReturnTo("/registrati", pathname)}>Registrati</Link>
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* Desktop: sections as a row of tabs under the header */}
