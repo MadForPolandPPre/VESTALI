@@ -1,3 +1,15 @@
+// Story moderation. Server only: reads AI keys, never import it in client components.
+//
+// Goal: publish every story that keeps to the rules, and hold back (status "in_revisione") ONLY
+// the ones that clearly break them. In doubt, publish: other members can still report a story,
+// and three reports hide it automatically (see the stories migration).
+//
+// 1. Word rules (always): self-harm, links and advertising, telling others to stop a therapy
+//    or to take a medicine. Narrow on purpose, so normal stories are not caught.
+// 2. AI check (when a key is set): catches what words can't (insults, false cures...).
+//    ANTHROPIC_API_KEY first (the same key Home uses), then GEMINI_API_KEY, then OPENAI_API_KEY.
+//    If the AI call fails, the story is published: it already passed the word rules.
+import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 
 export type FlagCategory =
@@ -14,84 +26,91 @@ export interface ContentCheckResult {
   isSelfHarm: boolean;
 }
 
+const CATEGORIES = [
+  "medication_advice",
+  "cure_claims",
+  "harmful_content",
+  "promotion_or_links",
+  "self_harm",
+] as const;
+
 const aiModerationSchema = z.object({
   flagged: z.boolean(),
-  category: z
-    .enum([
-      "medication_advice",
-      "cure_claims",
-      "harmful_content",
-      "promotion_or_links",
-      "self_harm",
-    ])
-    .nullable(),
+  category: z.enum(CATEGORIES).nullable(),
   explanation: z.string().nullable(),
 });
+
+const MODERATION_JSON_SCHEMA = {
+  type: "object",
+  properties: {
+    flagged: { type: "boolean" },
+    category: { anyOf: [{ type: "string", enum: [...CATEGORIES] }, { type: "null" }] },
+    explanation: { anyOf: [{ type: "string" }, { type: "null" }] },
+  },
+  required: ["flagged", "category", "explanation"],
+  additionalProperties: false,
+};
+
+const PUBLISH: ContentCheckResult = { flagged: false, category: null, explanation: null, isSelfHarm: false };
+
+// ---------------------------------------------------------------------------------------------
+// 1. Word rules: only clear violations.
+// ---------------------------------------------------------------------------------------------
 
 const SELF_HARM_PATTERNS = [
   /\bsuicid/i,
   /\btogliermi la vita\b/i,
-  /\bfarla finita\b/i,
+  // "farla finita con il fumo" is about quitting a habit, not self-harm.
+  /\bfarla finita\b(?!\s+(con|coi|col|colla)\b)/i,
   /\bautolesionismo\b/i,
   /\bfarmi del male\b/i,
   /\bnon voglio più vivere\b/i,
 ];
 
+// Telling OTHER people what to do with medicines. Naming a medicine you took yourself is allowed.
+const MEDICINES =
+  /\b(\d+\s?(mg|mcg)|tachipirina|paracetamolo|ibuprofene|oki|aulin|xanax|tavor|coumadin|metformina|cardioaspirina|statin[ae]|cortisone|antibiotic[oi])\b/i;
 const MEDICATION_PATTERNS = [
-  /\bsmetti di prendere\b/i,
-  /\bsospendi (i |le |la |il )?(farmaci|terapia|medicin)/i,
-  /\bnon serve il medico\b/i,
-  /\bnon andare dal medico\b/i,
-  /\b\d+\s?(mg|ml|mcg|g)\b/i,
-  /\b(tachipirina|oki|aulin|xanax|tavor|coumadin|metformina|cardioaspirina|statine|cortisone)\b/i,
+  /\bsmett(i|ete) di prendere\b/i,
+  /\bsospend(i|ete) (i |le |la |il )?(farmac|terapi|medicin|cur[ae])/i,
+  /\bnon (serve|servono) (il medico|i medici|andare dal medico)\b/i,
+  /\bnon and(are|ate) dal medico\b/i,
+  new RegExp(
+    String.raw`\b(prendi|prendete|assumi|assumete|vi consiglio|ti consiglio|consiglio a tutti|provate)\b[^.!?\n]{0,80}` +
+      MEDICINES.source,
+    "i",
+  ),
 ];
 
 const CURE_CLAIM_PATTERNS = [
-  /\bguarito grazie a\b/i,
-  /\bguarita grazie a\b/i,
   /\bcura miracolosa\b/i,
   /\brimedio miracoloso\b/i,
-  /\bguarisce al 100%\b/i,
+  /\bguarisce al 100\s?%/i,
   /\bsconfigge il cancro\b/i,
+  // "Guarito grazie a un integratore / una tisana..." (thanking doctors or family is fine).
+  /\bguarit[oa] (solo )?grazie (a|al|alla|allo|ai|alle|agli) [^.!?\n]{0,30}\b(integrator\w*|rimedi\w*|tisan\w*|oli[oi] essenzial\w*|prodott\w*)\b/i,
 ];
 
 const PROMO_PATTERNS = [
   /https?:\/\//i,
   /\bwww\./i,
-  /\b\d+[.,]?\d*\s?(€|euro)\b/i,
+  /\b[a-z0-9-]{2,}\.(com|it|net|org|shop)\b/i,
   /\bcodice sconto\b/i,
   /\bacquista ora\b/i,
-  /\bcompralo\b/i,
+  /\bcomprat?elo\b|\bcompralo\b/i,
   /\bconsulenza privata\b/i,
 ];
 
-const SYSTEM_PROMPT = `Sei il moderatore di sicurezza di una piattaforma italiana non commerciale dedicata alla prevenzione e alla salute (storie personali di cittadini, mai consigli medici).
+const SELF_HARM_RESULT: ContentCheckResult = {
+  flagged: true,
+  category: "self_harm",
+  isSelfHarm: true,
+  explanation:
+    "La tua storia contiene parole legate a un momento di forte sofferenza. Per proteggerti, non è stata pubblicata.",
+};
 
-Analizza il testo della storia e decidi se deve essere bloccato ("flagged": true) prima della pubblicazione.
-Devi segnalare ("flagged": true) se il testo contiene ANCHE UNO SOLO di questi elementi:
-1. "medication_advice": suggerisce, consiglia o prescrive farmaci, integratori o dosaggi (anche se il farmaco esiste ed è reale), oppure invita a sospendere terapie o a non consultare il medico. (Nota: raccontare in modo neutro "ho seguito la terapia del mio medico" senza suggerire farmaci ad altri è consentito).
-2. "cure_claims": informazioni mediche false, pericolose, cure miracolose o affermazioni non scientifiche presentate come verità.
-3. "harmful_content": insulti, linguaggio offensivo, discriminazione, o consigli su abitudini pericolose per la salute.
-4. "promotion_or_links": link, siti web, prezzi, pubblicità di prodotti, cliniche o servizi.
-5. "self_harm": riferimenti a suicidio, autolesionismo o desiderio di farsi del male.
-
-Rispondi SOLO con un oggetto JSON valido con questa struttura esatta:
-{
-  "flagged": boolean,
-  "category": "medication_advice" | "cure_claims" | "harmful_content" | "promotion_or_links" | "self_harm" | null,
-  "explanation": "Spiegazione breve, gentile e chiara in italiano rivolta all'autore (oppure null se flagged è false)"
-}`;
-
-function runKeywordFallback(text: string): ContentCheckResult {
-  if (SELF_HARM_PATTERNS.some((rx) => rx.test(text))) {
-    return {
-      flagged: true,
-      category: "self_harm",
-      isSelfHarm: true,
-      explanation:
-        "La tua storia contiene parole legate a un momento di forte sofferenza. Per proteggerti, non è stata pubblicata.",
-    };
-  }
+function runWordRules(text: string): ContentCheckResult | null {
+  if (SELF_HARM_PATTERNS.some((rx) => rx.test(text))) return SELF_HARM_RESULT;
 
   if (MEDICATION_PATTERNS.some((rx) => rx.test(text))) {
     return {
@@ -99,7 +118,7 @@ function runKeywordFallback(text: string): ContentCheckResult {
       category: "medication_advice",
       isSelfHarm: false,
       explanation:
-        "La storia è in revisione perché sembra suggerire farmaci, dosaggi o indicazioni mediche. Qui condividiamo solo esperienze personali.",
+        "La storia è in revisione perché sembra dare indicazioni su farmaci o terapie ad altre persone. Puoi raccontare la tua esperienza, senza consigliare farmaci.",
     };
   }
 
@@ -109,7 +128,7 @@ function runKeywordFallback(text: string): ContentCheckResult {
       category: "cure_claims",
       isSelfHarm: false,
       explanation:
-        "La storia è in revisione perché contiene affermazioni mediche non verificabili o promesse di guarigione.",
+        "La storia è in revisione perché presenta un rimedio come una cura sicura. Puoi raccontare cosa ti ha aiutato, senza promettere guarigioni.",
     };
   }
 
@@ -119,17 +138,43 @@ function runKeywordFallback(text: string): ContentCheckResult {
       category: "promotion_or_links",
       isSelfHarm: false,
       explanation:
-        "La storia è in revisione perché contiene link, prezzi o riferimenti commerciali non ammessi.",
+        "La storia è in revisione perché contiene link o pubblicità, che qui non sono ammessi. Togli il link e puoi ripubblicarla.",
     };
   }
 
-  return {
-    flagged: false,
-    category: null,
-    explanation: null,
-    isSelfHarm: false,
-  };
+  return null;
 }
+
+// ---------------------------------------------------------------------------------------------
+// 2. AI check
+// ---------------------------------------------------------------------------------------------
+
+const SYSTEM_PROMPT = `Sei il moderatore delle «Storie» di una piattaforma italiana non commerciale su prevenzione e salute. Le persone raccontano esperienze personali per aiutare altri.
+
+Il tuo compito è pubblicare le storie che rispettano le regole e trattenere per una revisione SOLO quelle che le violano in modo chiaro.
+
+Segnala ("flagged": true) solo se la storia:
+1. "medication_advice": consiglia ad ALTRE persone farmaci, integratori o dosi, oppure le invita a sospendere una terapia o a non andare dal medico.
+2. "cure_claims": presenta come vere cure miracolose o affermazioni mediche false o pericolose (per esempio che un rimedio guarisce il cancro).
+3. "harmful_content": contiene insulti, odio o discriminazione verso persone o gruppi, oppure incoraggia comportamenti pericolosi per la salute.
+4. "promotion_or_links": contiene link, pubblicità o promozione di prodotti, cliniche o servizi.
+5. "self_harm": esprime l'intenzione o il desiderio di farsi del male o di togliersi la vita.
+
+Va pubblicato ("flagged": false), per esempio:
+- raccontare la propria malattia, diagnosi, esami, ricoveri, paure, tristezza, fatica o dolore;
+- dire che il proprio medico ha prescritto una terapia, o nominare un farmaco che si è preso, senza consigliarlo ad altri;
+- ringraziare medici, infermieri, familiari o amici (per esempio "sono guarito grazie ai medici dell'ospedale");
+- consigli di vita quotidiana: camminare, bere acqua, dormire, fare gli screening, parlarne con il medico, chiedere aiuto;
+- parole forti per descrivere un'esperienza difficile, senza insultare nessuno;
+- dire quanto si è speso per qualcosa, senza fare pubblicità.
+
+Se hai un dubbio, pubblica ("flagged": false).
+
+Rispondi solo con JSON: {"flagged": boolean, "category": una delle cinque categorie oppure null, "explanation": stringa oppure null}.
+Se "flagged" è true, "explanation" è una frase breve, gentile e chiara in italiano rivolta all'autore: quale regola non rispetta e cosa può cambiare. Se "flagged" è false, "category" ed "explanation" sono null.`;
+
+const ANTHROPIC_MODEL = "claude-haiku-5-5"; // same model as Home
+const TIMEOUT_MS = 10_000;
 
 function extractJsonObject(raw: string): unknown {
   const cleaned = raw
@@ -141,47 +186,52 @@ function extractJsonObject(raw: string): unknown {
   return JSON.parse(cleaned);
 }
 
+function hasAiKey() {
+  return Boolean(process.env.ANTHROPIC_API_KEY || process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY);
+}
+
 async function callAiModerator(text: string): Promise<z.infer<typeof aiModerationSchema>> {
+  const anthropicKey = process.env.ANTHROPIC_API_KEY;
   const geminiKey = process.env.GEMINI_API_KEY;
   const openaiKey = process.env.OPENAI_API_KEY;
 
-  if (geminiKey) {
-    const res = await fetch(
-      `[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$){encodeURIComponent(geminiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(8000),
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          contents: [{ role: "user", parts: [{ text }] }],
-          generationConfig: {
-            temperature: 0,
-            responseMimeType: "application/json",
-          },
-        }),
-      }
-    );
-
-    if (!res.ok) {
-      throw new Error(`Gemini moderation HTTP ${res.status}`);
-    }
-
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+  if (anthropicKey) {
+    const client = new Anthropic({ apiKey: anthropicKey, timeout: TIMEOUT_MS, maxRetries: 1 });
+    const message = await client.messages.create({
+      model: ANTHROPIC_MODEL,
+      max_tokens: 300,
+      system: SYSTEM_PROMPT,
+      messages: [{ role: "user", content: text }],
+      output_config: { format: { type: "json_schema", schema: MODERATION_JSON_SCHEMA } },
+    });
+    const rawText = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
     return aiModerationSchema.parse(extractJsonObject(rawText));
   }
 
-  if (openaiKey) {
-    const res = await fetch("[https://api.openai.com/v1/chat/completions](https://api.openai.com/v1/chat/completions)", {
+  if (geminiKey) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`;
+    const res = await fetch(url, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${openaiKey}`,
-      },
-      signal: AbortSignal.timeout(8000),
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: [{ role: "user", parts: [{ text }] }],
+        generationConfig: { temperature: 0, responseMimeType: "application/json" },
+      }),
+    });
+    if (!res.ok) throw new Error(`Gemini moderation HTTP ${res.status}`);
+    const data = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    return aiModerationSchema.parse(extractJsonObject(data.candidates?.[0]?.content?.parts?.[0]?.text ?? ""));
+  }
+
+  if (openaiKey) {
+    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${openaiKey}` },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       body: JSON.stringify({
         model: "gpt-4o-mini",
         temperature: 0,
@@ -192,67 +242,38 @@ async function callAiModerator(text: string): Promise<z.infer<typeof aiModeratio
         ],
       }),
     });
-
-    if (!res.ok) {
-      throw new Error(`OpenAI moderation HTTP ${res.status}`);
-    }
-
-    const data = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    const rawText = data.choices?.[0]?.message?.content ?? "";
-    return aiModerationSchema.parse(extractJsonObject(rawText));
+    if (!res.ok) throw new Error(`OpenAI moderation HTTP ${res.status}`);
+    const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+    return aiModerationSchema.parse(extractJsonObject(data.choices?.[0]?.message?.content ?? ""));
   }
 
   throw new Error("NO_AI_KEY");
 }
 
+/** Decides whether a story is published ("flagged": false) or held for review. */
 export async function checkStoryContent(text: string): Promise<ContentCheckResult> {
-  if (SELF_HARM_PATTERNS.some((rx) => rx.test(text))) {
-    return {
-      flagged: true,
-      category: "self_harm",
-      isSelfHarm: true,
-      explanation:
-        "La tua storia contiene parole legate a un momento di forte sofferenza. Per proteggerti, non è stata pubblicata.",
-    };
-  }
+  const byWords = runWordRules(text);
+  if (byWords) return byWords;
 
-  const hasAiKey = Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY);
-  if (!hasAiKey) {
-    return runKeywordFallback(text);
-  }
+  if (!hasAiKey()) return PUBLISH;
 
   try {
     const verdict = await callAiModerator(text);
-    const isSelfHarm = verdict.category === "self_harm";
+    if (!verdict.flagged) return PUBLISH;
 
-    if (verdict.flagged) {
-      return {
-        flagged: true,
-        category: verdict.category ?? "harmful_content",
-        isSelfHarm,
-        explanation:
-          verdict.explanation ??
-          "La storia è stata messa in revisione automatica perché potrebbe contenere consigli medici o contenuti non adatti.",
-      };
-    }
-
-    return {
-      flagged: false,
-      category: null,
-      explanation: null,
-      isSelfHarm: false,
-    };
-  } catch (err) {
-    console.error("AI story moderation failed, holding story in review:", err);
+    const category = verdict.category ?? "harmful_content";
+    if (category === "self_harm") return SELF_HARM_RESULT;
     return {
       flagged: true,
-      category: "harmful_content",
+      category,
       isSelfHarm: false,
       explanation:
-        "Non è stato possibile completare il controllo automatico in questo momento. La storia è stata salvata in revisione.",
+        verdict.explanation ??
+        "La storia è in revisione perché potrebbe non rispettare le regole delle Storie. Puoi modificarla e ripubblicarla.",
     };
+  } catch (err) {
+    // The story already passed the word rules: publish it rather than holding every story back.
+    console.error("[storie] AI moderation failed, publishing after the word rules:", err instanceof Error ? err.message : err);
+    return PUBLISH;
   }
 }
-
