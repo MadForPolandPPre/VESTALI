@@ -75,6 +75,12 @@ Import custom ones from `@/components/shared/...` and shadcn ones from `@/compon
 
 **AppShell**: navigation for all logged-in pages. Already applied in `app/(app)/layout.tsx`; you don't need to use it yourself.
 
+**Logo**: the Vestali mark (Vesta's flame on a hearth). Decorative, so always put the site name next to it. The browser tab icons use the same drawing: `app/icon.svg`, `app/favicon.ico` (16, 32, 48 px) and `app/apple-icon.png` (180 px, for phones).
+
+```tsx
+<Logo className="size-10" />
+```
+
 ```tsx
 <AppShell>{children}</AppShell>
 ```
