@@ -188,8 +188,12 @@ export function StoryForm({ existingStory, onCancel, onSuccess }: StoryFormProps
             <div className="space-y-2">
               <div className="flex items-baseline justify-between">
                 <Label htmlFor="story-body">La tua esperienza</Label>
-                <span className="text-sm text-muted-foreground" aria-live="polite">
-                  {body.length} / 1000
+                <span
+                  translate="no"
+                  className="text-sm text-muted-foreground"
+                  aria-live="polite"
+                >
+                  {`${body.length} / 1000`}
                 </span>
               </div>
               <textarea
@@ -208,7 +212,9 @@ export function StoryForm({ existingStory, onCancel, onSuccess }: StoryFormProps
             <div className="space-y-2">
               <div className="flex items-baseline justify-between">
                 <Label htmlFor="story-tip">Il mio consiglio (facoltativo)</Label>
-                <span className="text-sm text-muted-foreground">{tip.length} / 120</span>
+                <span translate="no" className="text-sm text-muted-foreground">
+                  {`${tip.length} / 120`}
+                </span>
               </div>
               <Input
                 id="story-tip"
