@@ -1,10 +1,8 @@
-// Understanding a spoken day with the AI. Server-only: reads ANTHROPIC_API_KEY.
-// Same SDK, model and key as the activity advice (lib/home/advice.ts).
-import Anthropic from "@anthropic-ai/sdk";
+// Understanding a spoken day with the AI. Server-only.
+// Same AI and keys as the activity advice (see ./ai): Gemini or Claude.
+import { aiErrorReason, askAiForJson, hasAiKey } from "./ai";
 import { parseDayWithRules } from "./voice-fallback";
 import { parsedDaySchema, sanitizeParsedDay, type ParsedDay } from "./voice-shared";
-
-const MODEL = "claude-haiku-5-5";
 
 const SYSTEM_PROMPT = `Leggi cosa racconta una persona della sua giornata e compila il suo diario delle abitudini.
 Chiavi possibili (usa solo quelle che ricevi):
@@ -69,25 +67,22 @@ export function parseDayWithoutAi(text: string): ParseResult {
  * The caller counts the request towards the daily AI limit.
  */
 export async function parseDayFromText(text: string, habitKeys: string[]): Promise<ParseResult> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return parseDayWithoutAi(text);
+  if (!hasAiKey()) return parseDayWithoutAi(text);
 
   try {
-    const client = new Anthropic({ apiKey, timeout: 20_000, maxRetries: 1 });
-    const message = await client.messages.create({
-      model: MODEL,
-      max_tokens: 600,
+    const answer = await askAiForJson({
       system: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: JSON.stringify({ testo: text, chiavi: habitKeys }) }],
-      output_config: { format: { type: "json_schema", schema: jsonSchema(habitKeys) } },
+      user: JSON.stringify({ testo: text, chiavi: habitKeys }),
+      schema: jsonSchema(habitKeys),
+      maxTokens: 600,
     });
-    const answer = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
-    const parsed = parsedDaySchema.safeParse(JSON.parse(answer.replace(/```json|```/g, "").trim()));
+    const parsed = parsedDaySchema.safeParse(answer);
     if (!parsed.success) throw new Error("AI answer did not match the schema");
     return { parsed: sanitizeParsedDay(parsed.data), source: "ai" };
   } catch (error) {
     // Never log the person's words.
-    console.error("Voice check-in: using rule-based fallback.", error instanceof Error ? error.name : "error");
+    // The message says why (e.g. "Gemini HTTP 400") and never contains what was said.
+    console.error("Voice check-in: using rule-based fallback.", aiErrorReason(error));
     return parseDayWithoutAi(text);
   }
 }

@@ -75,7 +75,19 @@ const PLAN_PATTERNS: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   [/\b(?:voglio|vorrei|penso di|ho intenzione di|ho in programma di)\s+(\w+(?:are|ere|ire)\b.*)/, (m) => m[1]],
 ];
 
-const SPLIT = /[.;!?\n]+|,\s*|\s+poi\s+|\s+e\s+(?=(?:ho|non|oggi|ieri|sono|mi|stamattina|stasera|stanotte|vado|faccio|andro|faro|voglio|vorrei|dopo|piu tardi)\b)/;
+// Where one thing said ends and the next begins. Speech recognition often gives no commas at all
+// ("ho dormito 7 ore ho bevuto 4 bicchieri oggi vado a camminare"), so a new verb also starts a new part.
+const STARTS_SOMETHING_NEW = String.raw`(?:(?:oggi|ieri|stamattina|stasera|stanotte|dopo|piu tardi)\s+)?(?:non\s+)?(?:ho|sono|mi sono|abbiamo|siamo|vado|faccio|andro|faro|voglio|vorrei|penso|devo)\b`;
+const SPLIT = new RegExp(
+  [
+    String.raw`[.;!?\n]+`,
+    String.raw`,\s*`,
+    String.raw`\s+poi\s+`,
+    String.raw`\s+e\s+(?=(?:ho|non|oggi|ieri|sono|mi|stamattina|stasera|stanotte|vado|faccio|andro|faro|voglio|vorrei|dopo|piu tardi)\b)`,
+    // No "e" and no comma: split before a new verb, but not inside "non ho", "che ho", "ieri ho", "mi sono"…
+    String.raw`(?<!\b(?:non|e|che|mi|ne|ci|oggi|ieri|stamattina|stasera|stanotte|poi|dopo|tardi|anche|quando|se))\s+(?=${STARTS_SOMETHING_NEW})`,
+  ].join("|"),
+);
 
 /** Understands a spoken or typed description of the day with simple rules. */
 export function parseDayWithRules(text: string): ParsedDay {

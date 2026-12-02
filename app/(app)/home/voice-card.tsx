@@ -15,7 +15,7 @@ import { ListenButton } from "./listen-button";
 import { useVoiceBusy } from "./voice-context";
 
 type Stage = "idle" | "listening" | "understanding" | "confirm" | "edit" | "symptoms";
-type Understood = { items: DayItem[]; plan: string | null; unclear: string[]; newHabits: string[] };
+type Understood = { items: DayItem[]; plan: string | null; unclear: string[]; newHabits: string[]; heard: string };
 
 const SILENCE_MS = 3000; // stop after about 3 seconds of silence
 const FIRST_WORDS_MS = 8000; // …or if nothing is said at all
@@ -109,9 +109,15 @@ export function VoiceCard() {
     recognition.continuous = true;
     recognition.interimResults = true;
     recognition.onresult = (event) => {
-      let text = "";
-      for (let i = 0; i < event.results.length; i++) text += `${event.results[i][0].transcript} `;
-      transcriptRef.current = text.replace(/\s+/g, " ").trim();
+      const parts: string[] = [];
+      for (let i = 0; i < event.results.length; i++) {
+        const part = event.results[i][0].transcript.trim();
+        const last = parts[parts.length - 1];
+        // Chrome on Android repeats the growing sentence ("ho", "ho dormito", "ho dormito 7 ore"): keep the longest.
+        if (last && part.toLowerCase().startsWith(last.toLowerCase())) parts[parts.length - 1] = part;
+        else if (part) parts.push(part);
+      }
+      transcriptRef.current = parts.join(" ").replace(/\s+/g, " ").trim();
       setTranscript(transcriptRef.current);
       stopAfter(SILENCE_MS);
     };
@@ -171,7 +177,9 @@ export function VoiceCard() {
         return;
       }
       if (result.kind === "symptoms") return setStage("symptoms");
-      const value = { items: result.items, plan: result.plan, unclear: result.unclear, newHabits: result.newHabits };
+      // What was heard stays on screen only if nothing was understood, so the person can see why.
+      const nothing = result.items.length === 0 && !result.plan;
+      const value = { items: result.items, plan: result.plan, unclear: result.unclear, newHabits: result.newHabits, heard: nothing ? text : "" };
       setUnderstood(value);
       setDraft(value);
       setStage("confirm");
@@ -263,6 +271,7 @@ export function VoiceCard() {
           lines={lines(understood)}
           newHabits={understood.newHabits}
           unclear={understood.unclear}
+          heard={understood.heard}
           onSave={() => save(understood)}
           onRetry={retry}
           onCorrect={() => {
@@ -346,6 +355,7 @@ function Confirmation({
   lines,
   newHabits,
   unclear,
+  heard,
   onSave,
   onRetry,
   onCorrect,
@@ -353,6 +363,7 @@ function Confirmation({
   lines: string[];
   newHabits: string[];
   unclear: string[];
+  heard: string;
   onSave: () => void;
   onRetry: () => void;
   onCorrect: () => void;
@@ -360,7 +371,10 @@ function Confirmation({
   const newLine = newHabits.length > 0 ? `Da oggi seguo anche: ${newHabits.join(", ")}.` : null;
   const unclearLine = unclear.length > 0 ? `Non ho capito: ${unclear.join("; ")}. Puoi ripeterlo quando vuoi.` : null;
   const nothing = lines.length === 0;
-  const spoken = [nothing ? "Non ho capito bene." : "Ho capito:", ...lines, newLine, unclearLine].filter(Boolean).join(" ");
+  const example = "Ho dormito 7 ore, ho bevuto 4 bicchieri d'acqua e oggi vado a camminare.";
+  const spoken = [nothing ? "Non ho capito bene." : "Ho capito:", ...lines, newLine, unclearLine, nothing ? `Prova a dirlo con i numeri, per esempio: ${example}` : null]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div>
@@ -376,7 +390,13 @@ function Confirmation({
         </ul>
       )}
       {newLine && <p className="mt-4 text-xl">{newLine}</p>}
+      {nothing && heard && <p className="mt-4 text-xl">{`Ho sentito: «${heard}»`}</p>}
       {unclearLine && <p className="mt-4 text-xl text-muted-foreground">{unclearLine}</p>}
+      {nothing && (
+        <p className="mt-4 text-xl">
+          {`Prova a dirlo con i numeri, per esempio: «${example}»`}
+        </p>
+      )}
 
       {nothing ? (
         <Button type="button" size="lg" className="mt-6 w-full" onClick={onRetry}>

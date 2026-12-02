@@ -1,9 +1,9 @@
-// AI activity advice. Server-only: reads ANTHROPIC_API_KEY, never import it in client components.
-import Anthropic from "@anthropic-ai/sdk";
+// AI activity advice. Server-only: uses the AI keys (see ./ai), never import it in client components.
 import { z } from "zod";
+import { aiErrorReason, askAiForJson, hasAiKey } from "./ai";
 import { conditionsNote, fallbackAdvice } from "./fallback";
 
-const MODEL = "claude-haiku-5-5";
+export { hasAiKey };
 
 const line = z.string().trim().min(1).max(200);
 export const adviceSchema = z.object({
@@ -56,10 +56,6 @@ const ADVICE_JSON_SCHEMA = {
 // Extra safety net: reject answers that mention medicines or supplements.
 const MEDICINE_WORDS = /farmac|medicin|integrator|pillol|compress|vitamin|\bdos[ei]\b|\bmg\b/i;
 
-export function hasAiKey() {
-  return !!process.env.ANTHROPIC_API_KEY;
-}
-
 /**
  * Advice for the user's plan. Sends only the plan, age group, condition names, temperature,
  * air quality and alert titles (never name, email, city or birth date).
@@ -67,8 +63,7 @@ export function hasAiKey() {
  */
 export async function getActivityAdvice(plan: string, context: AdviceContext): Promise<AdviceResult> {
   const fallback: AdviceResult = { advice: fallbackAdvice(plan, context), source: "fallback" };
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return fallback;
+  if (!hasAiKey()) return fallback;
 
   const input = {
     attivita: plan,
@@ -81,16 +76,14 @@ export async function getActivityAdvice(plan: string, context: AdviceContext): P
   };
 
   try {
-    const client = new Anthropic({ apiKey, timeout: 20_000, maxRetries: 1 });
-    const message = await client.messages.create({
-      model: MODEL,
-      max_tokens: 800,
+    const answer = await askAiForJson({
       system: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: JSON.stringify(input) }],
-      output_config: { format: { type: "json_schema", schema: ADVICE_JSON_SCHEMA } },
+      user: JSON.stringify(input),
+      schema: ADVICE_JSON_SCHEMA,
+      maxTokens: 800,
+      temperature: 0.4,
     });
-    const text = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
-    const parsed = adviceSchema.safeParse(JSON.parse(text.replace(/```json|```/g, "").trim()));
+    const parsed = adviceSchema.safeParse(answer);
     if (!parsed.success) throw new Error("AI answer did not match the schema");
 
     const advice = parsed.data;
@@ -99,7 +92,7 @@ export async function getActivityAdvice(plan: string, context: AdviceContext): P
 
     return { advice: { ...advice, conditions: advice.conditions ?? conditionsNote(context) }, source: "ai" };
   } catch (error) {
-    console.error("Activity advice: using fallback.", error instanceof Error ? error.message : error);
+    console.error("Activity advice: using fallback.", aiErrorReason(error));
     return fallback;
   }
 }
