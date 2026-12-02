@@ -24,7 +24,9 @@ import {
 
 interface StoryCardProps {
   story: StoryRecord;
-  currentUserId: string;
+  /** Guests can read; helpful, save, report and add-to-habits open the login dialog instead. */
+  isGuest: boolean;
+  onRequireLogin: (reason: string) => void;
   isHelpful: boolean;
   isSaved: boolean;
   isHabitAdded: boolean;
@@ -34,7 +36,8 @@ interface StoryCardProps {
 
 export function StoryCard({
   story,
-  currentUserId,
+  isGuest,
+  onRequireLogin,
   isHelpful,
   isSaved,
   isHabitAdded,
@@ -53,7 +56,7 @@ export function StoryCard({
 
   const [isPending, startTransition] = useTransition();
 
-  const isAuthor = story.author_id === currentUserId;
+  const isAuthor = story.is_mine;
   const isLong = story.body.length > 260;
   const displayedText = !isLong || expanded ? story.body : `${story.body.slice(0, 260).trim()}…`;
 
@@ -62,6 +65,7 @@ export function StoryCard({
     : story.author_signature;
 
   function handleHelpful() {
+    if (isGuest) return onRequireLogin("per dire che una storia ti è stata utile");
     const next = !helpfulState;
     setHelpfulState(next);
     setHelpfulCount((c) => (next ? c + 1 : Math.max(0, c - 1)));
@@ -71,6 +75,7 @@ export function StoryCard({
   }
 
   function handleSave() {
+    if (isGuest) return onRequireLogin("per salvare le storie");
     setSavedState((s) => !s);
     startTransition(async () => {
       await toggleSaveStoryAction(story.id);
@@ -78,6 +83,7 @@ export function StoryCard({
   }
 
   function handleAddHabit() {
+    if (isGuest) return onRequireLogin("per aggiungere i consigli alle tue abitudini");
     if (!story.tip) return;
     startTransition(async () => {
       const res = await addTipToHabitsAction(story.id, story.tip!);
@@ -246,7 +252,7 @@ export function StoryCard({
                 type="button"
                 variant="ghost"
                 size="default"
-                onClick={() => setReportOpen((o) => !o)}
+                onClick={() => (isGuest ? onRequireLogin("per segnalare una storia") : setReportOpen((o) => !o))}
               >
                 <Flag className="mr-1.5 h-4 w-4" aria-hidden="true" />
                 Segnala

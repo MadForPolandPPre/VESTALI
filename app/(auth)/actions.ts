@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { safeReturnTo, withReturnTo } from "@/lib/return-to";
 import { createClient } from "@/lib/supabase/server";
 import { fieldErrorsOf, isAdult, loginSchema, personalSchema, signupSchema, type FieldErrors } from "@/lib/validation";
 
@@ -36,7 +37,13 @@ export async function login(input: unknown): Promise<AuthResult> {
   }
 
   revalidatePath("/", "layout");
-  redirect("/home");
+  // Back to the page the guest came from (internal paths only), otherwise Home.
+  redirect(safeReturnTo(returnToOf(input)) ?? "/home");
+}
+
+/** The optional `returnTo` sent by the login and sign-up forms. Checked with safeReturnTo before use. */
+function returnToOf(input: unknown): unknown {
+  return input && typeof input === "object" && "returnTo" in input ? input.returnTo : null;
 }
 
 export async function signup(input: unknown): Promise<AuthResult> {
@@ -80,7 +87,8 @@ export async function signup(input: unknown): Promise<AuthResult> {
 
   // The account exists now. Step 3 (health, optional) is at /benvenuto.
   revalidatePath("/", "layout");
-  redirect("/benvenuto");
+  // Step 3 (health) keeps the return-to link and sends the person back there afterwards.
+  redirect(withReturnTo("/benvenuto", safeReturnTo(returnToOf(input))));
 }
 
 export async function logout() {

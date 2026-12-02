@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { fieldErrorsOf, isAdult, personalSchema, type FieldErrors, type SignupInput } from "@/lib/validation";
+import { withReturnTo } from "@/lib/return-to";
 import { signup } from "../actions";
 import { FieldError, FormAlert } from "../form-message";
 
@@ -23,7 +24,7 @@ const EMPTY: SignupInput = {
   isVolunteer: false,
 };
 
-export function SignupForm() {
+export function SignupForm({ returnTo }: { returnTo: string | null }) {
   const [step, setStep] = useState<1 | 2>(1);
   const [values, setValues] = useState<SignupInput>(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -67,7 +68,7 @@ export function SignupForm() {
     setFormError(undefined);
     startTransition(async () => {
       // On success the server redirects to step 3 (/benvenuto).
-      const result = (await signup(values)) ?? {};
+      const result = (await signup({ ...values, returnTo })) ?? {};
       setErrors(result.fieldErrors ?? {});
       setUnderage(!!result.underage);
       setFormError(result.error);
@@ -90,7 +91,7 @@ export function SignupForm() {
           Se vuoi, dopo l&apos;accesso potrai aggiungere informazioni sulla tua salute dal tuo profilo.
         </p>
         <Button asChild size="lg" className="mt-8 w-full">
-          <Link href="/accedi">Vai alla pagina di accesso</Link>
+          <Link href={withReturnTo("/accedi", returnTo)}>Vai alla pagina di accesso</Link>
         </Button>
       </div>
     );
@@ -183,7 +184,7 @@ export function SignupForm() {
 
       <p className="mt-6 text-center">
         Hai già un account?{" "}
-        <Link href="/accedi" className="font-bold text-primary-strong underline decoration-secondary decoration-2 underline-offset-4 hover:text-foreground hover:decoration-primary-strong">
+        <Link href={withReturnTo("/accedi", returnTo)} className="font-bold text-primary-strong underline decoration-secondary decoration-2 underline-offset-4 hover:text-foreground hover:decoration-primary-strong">
           Accedi
         </Link>
       </p>
