@@ -48,13 +48,13 @@ export const SCOPE_LABELS: Record<VisibilityScope, string> = {
 };
 
 export const STATUS_LABELS: Record<RequestStatus, string> = {
-  open: "Aperta",
+  open: "Aperto",
   offer_received: "Offerta ricevuta",
-  accepted: "Accettata",
+  accepted: "Accettato",
   in_progress: "In corso",
-  completed: "Completata",
-  cancelled: "Annullata",
-  expired: "Scaduta",
+  completed: "Completato",
+  cancelled: "Annullato",
+  expired: "Scaduto",
 };
 
 export const EXCLUSION_OPTIONS = [

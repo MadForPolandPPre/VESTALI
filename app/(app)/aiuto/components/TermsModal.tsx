@@ -84,7 +84,7 @@ export function TermsModal({
             </span>
           ) : (
             <span className="text-xs text-muted-foreground">
-              Richiesta accettazione per creare richieste o fare volontariato.
+              Da accettare per chiedere favori o fare volontariato.
             </span>
           )}
 

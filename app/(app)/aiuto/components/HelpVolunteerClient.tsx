@@ -22,6 +22,7 @@ import {
   UserX,
 } from "lucide-react";
 import { Card } from "@/components/shared/card";
+import { FavorNote } from "./FavorNote";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -334,7 +335,7 @@ export function HelpVolunteerClient({
           setAcceptedTermsAt(new Date().toISOString());
           setVolAcceptTerms(true);
         }
-        setFeedback({ type: "ok", text: "Richiesta pubblicata con successo." });
+        setFeedback({ type: "ok", text: "Favore pubblicato." });
         setShowCreateForm(false);
         setReqTitle("");
         setReqDescription("");
@@ -406,11 +407,11 @@ export function HelpVolunteerClient({
           <div className="space-y-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-sm font-medium text-primary-strong">
               <LifeBuoy className="h-4 w-4" />
-              Ho bisogno di aiuto
+              Ti serve un favore?
             </span>
-            <h2 className="text-xl font-bold text-foreground">Chiedi una mano alla comunità</h2>
+            <h2 className="text-xl font-bold text-foreground">Un piccolo favore dai vicini</h2>
             <p className="text-base text-muted-foreground">
-              Spesa, commissioni, compagnia o accompagnamento pratico: pubblica una richiesta semplice e scegli tu chi accogliere.
+              Una spesa, una commissione, un po&apos; di compagnia o un accompagnamento: chiedi un favore e scegli tu chi accogliere.
             </p>
           </div>
           <div>
@@ -422,8 +423,9 @@ export function HelpVolunteerClient({
               }}
             >
               <PlusCircle className="mr-2 h-5 w-5" />
-              Crea richiesta di aiuto
+              Chiedi un favore
             </Button>
+            <FavorNote />
           </div>
         </div>
 
@@ -533,13 +535,13 @@ export function HelpVolunteerClient({
           variant={activeTab === "discover" ? "default" : "outline"}
           onClick={() => setActiveTab("discover")}
         >
-          Esplora richieste ({discoverableList.length})
+          Favori da fare ({discoverableList.length})
         </Button>
         <Button
           variant={activeTab === "my_requests" ? "default" : "outline"}
           onClick={() => setActiveTab("my_requests")}
         >
-          Le mie richieste ({myOwnRequests.length})
+          Favori che ho chiesto ({myOwnRequests.length})
         </Button>
         <Button
           variant={activeTab === "volunteer" ? "default" : "outline"}
@@ -565,7 +567,7 @@ export function HelpVolunteerClient({
 
       {/* Create Request Form */}
       {showCreateForm && (
-        <Card title="Nuova richiesta di aiuto">
+        <Card title="Nuovo favore">
           <form onSubmit={handleCreateSubmit} className="space-y-5">
             <div className="grid gap-4 md:grid-cols-2">
               <div>
@@ -581,7 +583,7 @@ export function HelpVolunteerClient({
               </div>
 
               <div>
-                <Label htmlFor="req-category">Categoria di aiuto *</Label>
+                <Label htmlFor="req-category">Tipo di favore *</Label>
                 <select
                   id="req-category"
                   value={reqCategory}
@@ -603,7 +605,7 @@ export function HelpVolunteerClient({
                 id="req-desc"
                 rows={3}
                 className="mt-2 w-full rounded-md border border-input bg-background p-3 text-base text-foreground"
-                placeholder="Spiega con parole semplici di cosa hai bisogno..."
+                placeholder="Spiega con parole semplici che favore ti serve..."
                 value={reqDescription}
                 onChange={(e) => setReqDescription(e.target.value)}
                 required
@@ -692,7 +694,7 @@ export function HelpVolunteerClient({
               )}
 
               <div>
-                <Label htmlFor="req-expires">Scadenza richiesta (ore) *</Label>
+                <Label htmlFor="req-expires">Scadenza del favore (ore) *</Label>
                 <Input
                   id="req-expires"
                   type="number"
@@ -789,7 +791,7 @@ export function HelpVolunteerClient({
                 checked={reqAllowMultiple}
                 onChange={(e) => setReqAllowMultiple(e.target.checked)}
               />
-              <Label htmlFor="req-multi">Consenti più volontari per questa richiesta</Label>
+              <Label htmlFor="req-multi">Consenti più volontari per questo favore</Label>
             </div>
 
             {!hasAcceptedCurrentTerms && (
@@ -808,14 +810,14 @@ export function HelpVolunteerClient({
                   >
                     Termini e Condizioni del servizio
                   </button>{" "}
-                  e confermo che la richiesta non riguarda un&apos;emergenza sanitaria. *
+                  e confermo che il favore non riguarda un&apos;emergenza sanitaria. *
                 </Label>
               </div>
             )}
 
             <div className="flex flex-wrap gap-3">
               <Button type="submit" size="lg" disabled={isPending}>
-                Pubblica richiesta
+                Pubblica
               </Button>
               <Button
                 type="button"
@@ -833,7 +835,7 @@ export function HelpVolunteerClient({
       {/* VIEW 1: DISCOVER REQUESTS */}
       {activeTab === "discover" && (
         <div className="space-y-6">
-          <Card title="Filtra per zona, distanza e tipo di aiuto">
+          <Card title="Filtra per zona, distanza e tipo di favore">
             <div className="grid gap-4 md:grid-cols-4">
               <div>
                 <Label htmlFor="filter-city">Città di riferimento</Label>
@@ -969,10 +971,10 @@ export function HelpVolunteerClient({
           ) : discoverableList.length === 0 ? (
             <EmptyState
               icon={HandHeart}
-              title="Nessuna richiesta trovata in quest'area"
+              title="Nessun favore in quest'area"
               description={
                 widerRadiusKm
-                  ? "Prova a cercare più lontano o a includere richieste a distanza."
+                  ? "Prova a cercare più lontano o a includere favori a distanza."
                   : "Prova a cambiare categoria o ambito, oppure torna più tardi."
               }
               action={
@@ -1034,7 +1036,7 @@ export function HelpVolunteerClient({
                           onClick={() => setSelectedRequest(req)}
                           disabled={isExpired}
                         >
-                          {isExpired ? "Richiesta scaduta" : "Vedi dettagli e offriti"}
+                          {isExpired ? "Favore scaduto" : "Vedi dettagli e offriti"}
                         </Button>
                         <Button
                           variant="ghost"
@@ -1060,7 +1062,7 @@ export function HelpVolunteerClient({
 
           {/* Selected Request Detail & Offer Submission Modal */}
           {selectedRequest && (
-            <Card title={`Dettagli richiesta: ${selectedRequest.title}`}>
+            <Card title={`Dettagli del favore: ${selectedRequest.title}`}>
               <div className="space-y-4">
                 <p className="text-base text-foreground">{selectedRequest.description}</p>
                 {selectedRequest.additional_notes && (
@@ -1146,11 +1148,11 @@ export function HelpVolunteerClient({
           {myOwnRequests.length === 0 ? (
             <EmptyState
               icon={LifeBuoy}
-              title="Non hai ancora pubblicato richieste"
-              description="Quando avrai bisogno di una mano per la spesa, compagnia o una visita, potrai creare qui una richiesta."
+              title="Non hai ancora chiesto favori"
+              description="Quando ti serve un piccolo favore, come una spesa o un po' di compagnia, puoi chiederlo qui."
               action={
                 <Button onClick={() => setShowCreateForm(true)}>
-                  Crea la tua prima richiesta
+                  Chiedi un favore
                 </Button>
               }
             />
@@ -1212,7 +1214,7 @@ export function HelpVolunteerClient({
                                 if (res.error) setFeedback({ type: "err", text: res.error });
                                 else {
                                   setEditingReq(null);
-                                  setFeedback({ type: "ok", text: "Richiesta aggiornata." });
+                                  setFeedback({ type: "ok", text: "Favore aggiornato." });
                                 }
                               })
                             }
@@ -1275,7 +1277,7 @@ export function HelpVolunteerClient({
                             )
                           }
                         >
-                          Annulla richiesta
+                          Annulla il favore
                         </Button>
                       )}
                     </div>
@@ -1287,7 +1289,7 @@ export function HelpVolunteerClient({
                       </p>
                       {offersForReq.length === 0 ? (
                         <p className="text-sm text-muted-foreground">
-                          Nessuna offerta ancora. I volontari compatibili possono vedere la richiesta.
+                          Nessuna offerta ancora. I volontari compatibili possono vedere il tuo favore.
                         </p>
                       ) : (
                         offersForReq.map((offer) => (
@@ -1401,7 +1403,7 @@ export function HelpVolunteerClient({
               {/* A. Assistance capabilities */}
               <fieldset className="space-y-3">
                 <legend className="text-base font-semibold text-foreground">
-                  Che tipo di aiuto ti senti di offrire? *
+                  Che tipo di favori ti senti di fare? *
                 </legend>
                 <div className="grid gap-3 md:grid-cols-3">
                   {(Object.keys(CATEGORY_LABELS) as AssistanceCategory[]).map((cat) => {
@@ -1615,9 +1617,9 @@ export function HelpVolunteerClient({
           <Card title={`I tuoi impegni e offerte (${myOffers.length})`}>
             {myOffers.length === 0 ? (
               <div>
-                <p className="text-base text-muted-foreground">Non hai ancora inviato offerte di aiuto.</p>
+                <p className="text-base text-muted-foreground">Non hai ancora risposto a nessun favore.</p>
                 <Button className="mt-4" onClick={() => setActiveTab("discover")}>
-                  Esplora le richieste
+                  Vedi i favori da fare
                 </Button>
               </div>
             ) : (
@@ -1629,7 +1631,7 @@ export function HelpVolunteerClient({
                   >
                     <div className="space-y-1">
                       <p className="font-semibold text-foreground">
-                        {offer.request?.title || "Richiesta"}
+                        {offer.request?.title || "Favore"}
                       </p>
                       <p className="text-sm text-muted-foreground">
                         Stato offerta: <strong>{offer.status}</strong> · Città:{" "}
@@ -1697,7 +1699,7 @@ export function HelpVolunteerClient({
                     >
                       <p className="font-semibold">{otherName || "Membro comunità"}</p>
                       <p className="truncate text-sm text-muted-foreground">
-                        {c.request?.title || "Richiesta"}
+                        {c.request?.title || "Favore"}
                       </p>
                     </button>
                   );
@@ -1710,7 +1712,7 @@ export function HelpVolunteerClient({
             <Card
               title={
                 activeConversation
-                  ? `Chat per: ${activeConversation.request?.title ?? "Richiesta"}`
+                  ? `Chat per: ${activeConversation.request?.title ?? "Favore"}`
                   : "Messaggi"
               }
             >
@@ -1810,7 +1812,7 @@ export function HelpVolunteerClient({
           <Card title="Utenti bloccati">
             {blockedUsers.length === 0 ? (
               <p className="text-base text-muted-foreground">
-                Non hai bloccato nessun utente. Gli utenti bloccati non possono contattarti né interagire con le tue richieste.
+                Non hai bloccato nessun utente. Gli utenti bloccati non possono contattarti né interagire con i tuoi favori.
               </p>
             ) : (
               <div className="space-y-3">
@@ -1866,12 +1868,12 @@ export function HelpVolunteerClient({
                                   void resolveModerationReport(
                                     rep.id,
                                     "resolve_hide_request",
-                                    "Richiesta rimossa dal moderatore"
+                                    "Favore rimosso dal moderatore"
                                   )
                                 )
                               }
                             >
-                              Nascondi richiesta
+                              Nascondi favore
                             </Button>
                           )}
                           {rep.target_user_id && (
@@ -1956,9 +1958,9 @@ export function HelpVolunteerClient({
                 <option value="inappropriate_behavior">Comportamento inappropriato</option>
                 <option value="harassment">Molestie</option>
                 <option value="fraudulent_activity">Attività sospetta o fraudolenta</option>
-                <option value="misleading_request">Richiesta fuorviante</option>
+                <option value="misleading_request">Favore fuorviante</option>
                 <option value="medical_boundary_violation">
-                  Richiesta/offerta di prestazioni mediche non consentite
+                  Favore o offerta con prestazioni mediche non consentite
                 </option>
                 <option value="other">Altro</option>
               </select>

@@ -4,11 +4,12 @@ import Link from "next/link";
 import { HandHeart, HeartHandshake, LifeBuoy, PlusCircle } from "lucide-react";
 import { useLoginRequired } from "@/components/shared/login-required-dialog";
 import { Button } from "@/components/ui/button";
+import { FavorNote } from "./FavorNote";
 
 const STEPS = [
-  "Chi ha bisogno pubblica una richiesta semplice: spesa, commissioni, compagnia o accompagnamento.",
+  "Chi ne ha bisogno chiede un piccolo favore: una spesa, una commissione, un po' di compagnia o un accompagnamento.",
   "Un volontario si offre e vi scrivete nella chat interna, senza scambiare numeri di telefono.",
-  "Chi chiede aiuto sceglie chi accogliere. L'indirizzo esatto lo vede solo il volontario accettato.",
+  "Chi chiede il favore sceglie chi accogliere. L'indirizzo esatto lo vede solo il volontario accettato.",
 ];
 
 /**
@@ -32,19 +33,20 @@ export function AiutoGuest() {
           <div className="space-y-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-sm font-medium text-primary-strong">
               <LifeBuoy className="h-4 w-4" aria-hidden="true" />
-              Ho bisogno di aiuto
+              Ti serve un favore?
             </span>
-            <h2 className="text-xl font-bold text-foreground">Chiedi una mano alla comunità</h2>
+            <h2 className="text-xl font-bold text-foreground">Un piccolo favore dai vicini</h2>
             <p className="text-base text-muted-foreground">
-              Spesa, commissioni, compagnia o accompagnamento pratico: pubblica una richiesta semplice e scegli tu chi
+              Una spesa, una commissione, un po&apos; di compagnia o un accompagnamento: chiedi un favore e scegli tu chi
               accogliere.
             </p>
           </div>
           <div>
-            <Button size="lg" onClick={() => askToLogin("per chiedere aiuto alla comunità")}>
+            <Button size="lg" onClick={() => askToLogin("per chiedere un favore")}>
               <PlusCircle className="mr-2 h-5 w-5" aria-hidden="true" />
-              Crea richiesta di aiuto
+              Chiedi un favore
             </Button>
+            <FavorNote />
           </div>
         </div>
 
@@ -83,7 +85,7 @@ export function AiutoGuest() {
           ))}
         </ol>
         <p className="mt-4 text-muted-foreground">
-          Per proteggere chi chiede aiuto, le richieste si vedono solo dopo l&apos;accesso.{" "}
+          Per proteggere chi chiede un favore, i favori si vedono solo dopo l&apos;accesso.{" "}
           <Link
             href="/termini"
             className="font-bold text-primary-strong underline decoration-secondary decoration-2 underline-offset-4 hover:text-foreground"

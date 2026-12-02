@@ -33,7 +33,7 @@ export function RequestMapView({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="font-semibold text-foreground">
-            Mappa delle zone di aiuto intorno a {centerLabel}
+            Mappa dei favori intorno a {centerLabel}
           </p>
           <p className="text-sm text-muted-foreground">
             Raggio selezionato: {radiusKm} km. Per la privacy, vengono mostrate solo le zone approssimative.
@@ -68,7 +68,7 @@ export function RequestMapView({
       <div
         className="relative h-80 w-full overflow-hidden rounded-lg border border-border bg-background"
         role="region"
-        aria-label="Mappa interattiva delle richieste nelle vicinanze"
+        aria-label="Mappa interattiva dei favori nelle vicinanze"
       >
         <div
           className="relative h-full w-full transition-transform duration-200"
