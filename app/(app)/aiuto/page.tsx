@@ -29,7 +29,9 @@ export default async function AiutoPage() {
   ] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, full_name, city, country_code, timezone, is_moderator")
+      .select(
+        "id, full_name, city, country_code, timezone, is_moderator, terms_accepted_version, terms_accepted_at"
+      )
       .eq("id", user.id)
       .single(),
     supabase
@@ -86,6 +88,8 @@ export default async function AiutoPage() {
     country_code: "IT",
     timezone: "Europe/Rome",
     is_moderator: false,
+    terms_accepted_version: null,
+    terms_accepted_at: null,
   };
 
   return (
