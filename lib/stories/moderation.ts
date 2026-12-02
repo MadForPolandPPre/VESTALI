@@ -92,6 +92,25 @@ const CURE_CLAIM_PATTERNS = [
   /\bguarit[oa] (solo )?grazie (a|al|alla|allo|ai|alle|agli) [^.!?\n]{0,30}\b(integrator\w*|rimedi\w*|tisan\w*|oli[oi] essenzial\w*|prodott\w*)\b/i,
 ];
 
+// Threats, wishing death or harm, insults aimed at someone, slurs. Italian and English.
+// Describing your own feelings with strong words ("mi sono sentito stupido") is not caught.
+const THREAT_INSULT_PATTERNS = [
+  // Threats and wishing death or harm
+  /\byou('re| are| r)? ?(gonna|going to|will) die\b/i,
+  /\b(i('ll| will)|i'm gonna|i am going to|gonna) (kill|hurt|beat) (you|u)\b/i,
+  /\b(i )?hope (you|u) die\b|\bgo die\b|\bkill yourself\b|\bkys\b/i,
+  /\b(ti|vi) (ammazzo|ammazzerò|uccido|ucciderò|faccio fuori|faccio del male|spacco|ammazzerei)\b/i,
+  /\b(devi|dovete) morire\b|\bmorirai\b|\bmorirete\b|\bcreperai\b|\bcrepate\b/i,
+  /\bspero che (tu |voi )?(muoia|moriate|crepi)\b|\bche tu possa morire\b/i,
+  /\b(ammazzati|ammazzatevi|ucciditi|uccidetevi|buttati sotto un treno)\b/i,
+  // Insults aimed at someone
+  /\b(sei|siete|sei solo|che) (un |una |uno |un')?(idiota|idioti|stupid[oaie]|cretin[oaie]|imbecill[ei]|deficient[ei]|coglion[ei]|stronz[oaie]|bastard[oaie]|scem[oaie]|ritardat[oaie])\b/i,
+  /\b(vaffanculo|fanculo|fottiti|fottetevi|coglion[ei]|stronz[oaie]|pezzo di merda)\b/i,
+  /\b(fuck (you|u|off)|you('re| are)? (an? )?(idiot|moron|stupid|loser|bitch)|asshole|shut up)\b/i,
+  // Slurs
+  /\b(negr[oaie]|froci[oe]?|ricchion[ei]|nigg\w*|fagg?ot)\b/i,
+];
+
 const PROMO_PATTERNS = [
   /https?:\/\//i,
   /\bwww\./i,
@@ -111,6 +130,17 @@ const SELF_HARM_RESULT: ContentCheckResult = {
 };
 
 function runWordRules(text: string): ContentCheckResult | null {
+  // Threats come first: "ammazzati" or "kill yourself" is aimed at someone else, not self-harm.
+  if (THREAT_INSULT_PATTERNS.some((rx) => rx.test(text))) {
+    return {
+      flagged: true,
+      category: "harmful_content",
+      isSelfHarm: false,
+      explanation:
+        "La storia è in revisione perché contiene minacce o insulti verso altre persone. Qui ci si racconta con rispetto: puoi modificarla e ripubblicarla.",
+    };
+  }
+
   if (SELF_HARM_PATTERNS.some((rx) => rx.test(text))) return SELF_HARM_RESULT;
 
   if (MEDICATION_PATTERNS.some((rx) => rx.test(text))) {
@@ -157,7 +187,7 @@ Il tuo compito è pubblicare le storie che rispettano le regole e trattenere per
 Segnala ("flagged": true) solo se la storia:
 1. "medication_advice": consiglia ad ALTRE persone farmaci, integratori o dosi, oppure le invita a sospendere una terapia o a non andare dal medico.
 2. "cure_claims": presenta come vere cure miracolose o affermazioni mediche false o pericolose (per esempio che un rimedio guarisce il cancro).
-3. "harmful_content": contiene insulti, odio o discriminazione verso persone o gruppi, oppure incoraggia comportamenti pericolosi per la salute.
+3. "harmful_content": contiene minacce (anche "per scherzo"), augura la morte o il male a qualcuno, insulta, offende o discrimina persone o gruppi, oppure incoraggia comportamenti pericolosi per la salute.
 4. "promotion_or_links": contiene link, pubblicità o promozione di prodotti, cliniche o servizi.
 5. "self_harm": esprime l'intenzione o il desiderio di farsi del male o di togliersi la vita.
 
@@ -169,7 +199,8 @@ Va pubblicato ("flagged": false), per esempio:
 - parole forti per descrivere un'esperienza difficile, senza insultare nessuno;
 - dire quanto si è speso per qualcosa, senza fare pubblicità.
 
-Se hai un dubbio, pubblica ("flagged": false).
+La storia può essere in qualsiasi lingua (italiano, inglese o altre): applica le stesse regole.
+Minacce e insulti verso altre persone vanno sempre segnalati. Per tutto il resto, se hai un dubbio, pubblica ("flagged": false).
 
 Rispondi solo con JSON: {"flagged": boolean, "category": una delle cinque categorie oppure null, "explanation": stringa oppure null}.
 Se "flagged" è true, "explanation" è una frase breve, gentile e chiara in italiano rivolta all'autore: quale regola non rispetta e cosa può cambiare. Se "flagged" è false, "category" ed "explanation" sono null.`;
@@ -275,7 +306,11 @@ export async function checkStoryContent(text: string): Promise<ContentCheckResul
   const byWords = runWordRules(text);
   if (byWords) return byWords;
 
-  if (!hasAiKey()) return PUBLISH;
+  if (!hasAiKey()) {
+    // Shows in the Vercel logs: add GEMINI_API_KEY to catch what the word rules can't.
+    console.warn("[storie] No AI key set (GEMINI_API_KEY): stories are checked with word rules only.");
+    return PUBLISH;
+  }
 
   try {
     const verdict = await callAiModerator(text);
