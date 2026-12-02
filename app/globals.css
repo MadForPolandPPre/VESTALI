@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+/*
+  Design tokens: the single source of truth (see DESIGN.md).
+  Light mode only. Every text/background pair below meets WCAG AA.
+*/
+:root {
+  color-scheme: light;
+
+  /* Base palette from the brief */
+  --background: #fbf6ee;
+  --foreground: #2b2520;
+  --card: #ffffff;
+  --primary: #b5482f; /* terracotta */
+  --primary-foreground: #ffffff;
+  --secondary: #4f7a5a; /* sage green */
+  --secondary-foreground: #ffffff;
+  --warning: #f2b544; /* amber, always with dark text */
+  --warning-foreground: #2b2520;
+  --danger: #b3261e; /* emergencies only */
+  --danger-foreground: #ffffff;
+
+  /* Supporting shades (derived, contrast-checked) */
+  --primary-hover: #9a3c27;
+  --primary-strong: #8f3722; /* terracotta text on soft backgrounds */
+  --primary-soft: #f7e6df;
+  --secondary-hover: #3d6247;
+  --secondary-strong: #3d6247;
+  --secondary-soft: #e5efe7;
+  --warning-soft: #fcefd3;
+  --warning-strong: #7a4f00; /* text/borders for form errors */
+  --muted-foreground: #5f554c; /* secondary text */
+  --border: #e4dacd; /* decorative borders (cards, dividers) */
+  --input: #857668; /* form field borders: 3:1 or better */
+  --ring: #b5482f; /* keyboard focus */
+
+  --radius: 0.75rem;
+  --font-body: "Atkinson Hyperlegible", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    Arial, sans-serif;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-strong: var(--primary-strong);
+  --color-primary-soft: var(--primary-soft);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-secondary-strong: var(--secondary-strong);
+  --color-secondary-soft: var(--secondary-soft);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-strong: var(--warning-strong);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Aliases so components added later with `npx shadcn add` pick up our palette.
+     "destructive" deliberately maps to the warning style: red is for emergencies only. */
+  --color-muted: var(--background);
+  --color-accent: var(--primary-soft);
+  --color-accent-foreground: var(--primary-strong);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
+  --color-destructive: var(--warning-strong);
+
+  --font-sans: var(--font-body);
+
+  --radius-sm: calc(var(--radius) - 0.25rem);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 0.25rem);
+  --radius-xl: calc(var(--radius) + 0.5rem);
+}
+
+/* 1rem = 18px (and it still scales with the user's browser font setting). */
+html {
+  font-size: 112.5%;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

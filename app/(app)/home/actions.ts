@@ -1,0 +1,261 @@
+"use server";
+
+import { randomBytes } from "crypto";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { getHealthSignals } from "@/lib/health";
+import { getActivityAdvice, hasAiKey, type Advice, type AdviceContext } from "@/lib/home/advice";
+import { getActiveAlerts } from "@/lib/home/alerts";
+import { addDays, romeDate } from "@/lib/home/dates";
+import { fallbackAdvice } from "@/lib/home/fallback";
+import { BUILT_IN_HABITS, CUSTOM_PREFIX, MAX_CUSTOM_LABEL, builtInHabit } from "@/lib/home/habits";
+import { REMIND_LATER_DAYS } from "@/lib/home/nudges";
+import { hasWarningSigns } from "@/lib/home/symptoms";
+import { getTodayWeather } from "@/lib/home/weather";
+import { createClient } from "@/lib/supabase/server";
+import { readStoryTips } from "./story-tips";
+
+type Result = { ok: true } | { ok: false; error: string };
+const GENERIC_ERROR = "Non è stato possibile salvare. Riprova tra qualche minuto.";
+const SESSION_ERROR = "La sessione è scaduta. Esci e accedi di nuovo.";
+
+async function currentUser() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return { supabase, user };
+}
+
+/* ---------- "Cosa fai oggi?" ---------- */
+
+export type PlanResult =
+  | { kind: "symptoms" }
+  | { kind: "advice"; plan: string; advice: Advice; source: "ai" | "fallback"; limitReached: boolean }
+  | { kind: "error"; error: string };
+
+const planSchema = z
+  .string()
+  .trim()
+  .min(2, { error: "Scrivi cosa vuoi fare oggi, per esempio «camminata»." })
+  .max(200, { error: "Massimo 200 caratteri." });
+
+export async function askAdvice(input: unknown): Promise<PlanResult> {
+  const parsed = planSchema.safeParse(input);
+  if (!parsed.success) return { kind: "error", error: parsed.error.issues[0].message };
+  const plan = parsed.data;
+
+  // Warning signs: no activity advice, no AI call, nothing saved.
+  if (hasWarningSigns(plan)) return { kind: "symptoms" };
+
+  const { supabase, user } = await currentUser();
+  if (!user) return { kind: "error", error: SESSION_ERROR };
+
+  const { data: profile } = await supabase
+    .from("profiles_with_age_group")
+    .select("city, age_group")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (!profile) return { kind: "error", error: GENERIC_ERROR };
+
+  const [conditions, weather, alerts] = await Promise.all([
+    getHealthSignals(user.id),
+    getTodayWeather(profile.city),
+    getActiveAlerts(profile.city),
+  ]);
+  const context: AdviceContext = {
+    ageGroup: profile.age_group === "senior" ? "senior" : "young",
+    conditions,
+    weather: weather && { maxTemp: weather.maxTemp, aqi: weather.aqi, aqiLabel: weather.aqiLabel },
+    alerts: alerts.map((a) => ({ kind: a.kind, title: a.title })),
+  };
+
+  // At most 20 AI requests per user per day (counted in the database).
+  let limitReached = false;
+  let result: { advice: Advice; source: "ai" | "fallback" } = { advice: fallbackAdvice(plan, context), source: "fallback" };
+  if (hasAiKey()) {
+    const { data: allowed, error } = await supabase.rpc("consume_ai_request");
+    if (!error && allowed === true) result = await getActivityAdvice(plan, context);
+    else limitReached = !error && allowed === false;
+  }
+
+  // Saved so that reloading the page shows the same advice without calling the AI again.
+  await supabase.from("daily_plans").upsert(
+    { user_id: user.id, plan_date: romeDate(), plan_text: plan, advice: { ...result.advice, source: result.source, limitReached } },
+    { onConflict: "user_id,plan_date" },
+  );
+
+  return { kind: "advice", plan, advice: result.advice, source: result.source, limitReached };
+}
+
+/* ---------- Habits ---------- */
+
+const selectionSchema = z.object({ keys: z.array(z.string().max(60)).max(40) });
+
+/** Saves which habits the user tracks. Unselected habits are switched off, never deleted. */
+export async function saveHabitSelection(input: unknown): Promise<Result> {
+  const parsed = selectionSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: GENERIC_ERROR };
+  const selected = new Set(parsed.data.keys);
+  if (selected.size === 0) return { ok: false, error: "Scegli almeno un'abitudine." };
+
+  const { supabase, user } = await currentUser();
+  if (!user) return { ok: false, error: SESSION_ERROR };
+
+  const { data: existing } = await supabase.from("user_habits").select("habit_key, kind, label").eq("user_id", user.id);
+  const known = new Map((existing ?? []).map((h) => [h.habit_key as string, h]));
+
+  const rows = [
+    ...BUILT_IN_HABITS.filter((h) => selected.has(h.key) || known.has(h.key)).map((h) => ({
+      user_id: user.id,
+      habit_key: h.key,
+      kind: h.kind,
+      label: null,
+      active: selected.has(h.key),
+    })),
+    ...(existing ?? [])
+      .filter((h) => String(h.habit_key).startsWith(CUSTOM_PREFIX))
+      .map((h) => ({ user_id: user.id, habit_key: h.habit_key, kind: h.kind, label: h.label, active: selected.has(h.habit_key) })),
+  ];
+
+  const { error } = await supabase.from("user_habits").upsert(rows, { onConflict: "user_id,habit_key" });
+  if (error) return { ok: false, error: GENERIC_ERROR };
+  revalidatePath("/home");
+  return { ok: true };
+}
+
+const logSchema = z.object({
+  habitKey: z.string().max(60),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  value: z.number().min(0).max(1000),
+});
+
+/** Check-in for today or yesterday. */
+export async function logHabit(input: unknown): Promise<Result> {
+  const parsed = logSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: GENERIC_ERROR };
+  const { habitKey, date, value } = parsed.data;
+
+  const today = romeDate();
+  if (date !== today && date !== addDays(today, -1)) {
+    return { ok: false, error: "Puoi modificare solo oggi e ieri." };
+  }
+
+  const { supabase, user } = await currentUser();
+  if (!user) return { ok: false, error: SESSION_ERROR };
+
+  const { data: habit } = await supabase
+    .from("user_habits")
+    .select("kind, active")
+    .eq("user_id", user.id)
+    .eq("habit_key", habitKey)
+    .maybeSingle();
+  if (!habit?.active) return { ok: false, error: GENERIC_ERROR };
+
+  const def = builtInHabit(habitKey);
+  const valid =
+    habit.kind === "yesno"
+      ? value === 0 || value === 1
+      : value <= (def?.max ?? 1000) && Number.isInteger(value / (def?.step ?? 1));
+  if (!valid) return { ok: false, error: GENERIC_ERROR };
+
+  const { error } = await supabase
+    .from("habit_logs")
+    .upsert({ user_id: user.id, habit_key: habitKey, log_date: date, value }, { onConflict: "user_id,habit_key,log_date" });
+  if (error) return { ok: false, error: GENERIC_ERROR };
+  revalidatePath("/home");
+  return { ok: true };
+}
+
+/* ---------- "Dalle storie" ---------- */
+
+const tipSchema = z.object({ tipId: z.union([z.string().max(100), z.number()]) });
+
+/** Creates a custom yes/no habit from a tip the user saved in Storie. */
+export async function addTipAsHabit(input: unknown): Promise<Result> {
+  const parsed = tipSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: GENERIC_ERROR };
+
+  const { supabase, user } = await currentUser();
+  if (!user) return { ok: false, error: SESSION_ERROR };
+
+  const tips = await readStoryTips(supabase, user.id);
+  const tip = tips?.find((t) => String(t.id) === String(parsed.data.tipId));
+  if (!tip) return { ok: false, error: GENERIC_ERROR };
+  const label = tip.text.trim().slice(0, MAX_CUSTOM_LABEL);
+
+  // Same text already tracked: switch it back on instead of creating a duplicate.
+  const { data: same } = await supabase
+    .from("user_habits")
+    .select("habit_key")
+    .eq("user_id", user.id)
+    .eq("label", label)
+    .maybeSingle();
+  const habitKey = same?.habit_key ?? `${CUSTOM_PREFIX}${randomBytes(6).toString("hex")}`;
+
+  const { error } = await supabase
+    .from("user_habits")
+    .upsert({ user_id: user.id, habit_key: habitKey, kind: "yesno", label, active: true }, { onConflict: "user_id,habit_key" });
+  if (error) return { ok: false, error: GENERIC_ERROR };
+  revalidatePath("/home");
+  return { ok: true };
+}
+
+/** Removes a saved tip (a row of the Storie section's habit_suggestions table). */
+export async function removeTip(input: unknown): Promise<Result> {
+  const parsed = tipSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: GENERIC_ERROR };
+
+  const { supabase, user } = await currentUser();
+  if (!user) return { ok: false, error: SESSION_ERROR };
+
+  const { error } = await supabase.from("habit_suggestions").delete().eq("id", parsed.data.tipId).eq("user_id", user.id);
+  if (error) return { ok: false, error: "Non è stato possibile rimuovere il consiglio. Riprova." };
+  revalidatePath("/home");
+  return { ok: true };
+}
+
+/* ---------- Nudges and settings ---------- */
+
+const dismissSchema = z.object({
+  id: z.enum(["caldo", "sonno", "movimento", "relazioni", "fumo", "alcol"]),
+  mode: z.enum(["never", "later"]),
+});
+
+export async function dismissNudge(input: unknown): Promise<Result> {
+  const parsed = dismissSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: GENERIC_ERROR };
+
+  const { supabase, user } = await currentUser();
+  if (!user) return { ok: false, error: SESSION_ERROR };
+
+  const { data: settings } = await supabase
+    .from("home_settings")
+    .select("dismissed_nudges")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  const dismissed = { ...((settings?.dismissed_nudges as Record<string, string>) ?? {}) };
+  dismissed[parsed.data.id] = parsed.data.mode === "never" ? "never" : addDays(romeDate(), REMIND_LATER_DAYS);
+
+  const { error } = await supabase
+    .from("home_settings")
+    .upsert({ user_id: user.id, dismissed_nudges: dismissed }, { onConflict: "user_id" });
+  if (error) return { ok: false, error: GENERIC_ERROR };
+  revalidatePath("/home");
+  return { ok: true };
+}
+
+export async function setStoriesFromHabits(input: unknown): Promise<Result> {
+  const parsed = z.boolean().safeParse(input);
+  if (!parsed.success) return { ok: false, error: GENERIC_ERROR };
+
+  const { supabase, user } = await currentUser();
+  if (!user) return { ok: false, error: SESSION_ERROR };
+
+  const { error } = await supabase
+    .from("home_settings")
+    .upsert({ user_id: user.id, use_habits_for_stories: parsed.data }, { onConflict: "user_id" });
+  if (error) return { ok: false, error: GENERIC_ERROR };
+  revalidatePath("/home");
+  return { ok: true };
+}
