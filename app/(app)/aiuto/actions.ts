@@ -65,7 +65,7 @@ export async function createAssistanceRequest(rawInput: unknown) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { error: "Devi accedere per creare una richiesta." };
+  if (!user) return { error: "Devi accedere per chiedere un favore." };
 
   const data = parsed.data;
 
@@ -77,7 +77,7 @@ export async function createAssistanceRequest(rawInput: unknown) {
 
   const alreadyAccepted = userProfile?.terms_accepted_version === CURRENT_TERMS_VERSION;
   if (!alreadyAccepted && !data.accept_terms) {
-    return { error: "Devi accettare i Termini e Condizioni prima di pubblicare una richiesta." };
+    return { error: "Devi accettare i Termini e Condizioni prima di chiedere un favore." };
   }
 
   if (!alreadyAccepted && data.accept_terms) {
@@ -128,7 +128,7 @@ export async function createAssistanceRequest(rawInput: unknown) {
     allow_multiple_volunteers: data.allow_multiple_volunteers,
   });
 
-  if (error) return { error: "Impossibile pubblicare la richiesta. Riprova." };
+  if (error) return { error: "Non siamo riusciti a pubblicare il favore. Riprova." };
 
   revalidatePath("/aiuto");
   return { ok: true };
@@ -165,7 +165,7 @@ export async function updateOpenRequest(rawInput: unknown) {
     .eq("requester_id", user.id)
     .in("status", ["open", "offer_received"]);
 
-  if (error) return { error: "Puoi modificare solo le tue richieste ancora aperte." };
+  if (error) return { error: "Puoi modificare solo i tuoi favori ancora aperti." };
   revalidatePath("/aiuto");
   return { ok: true };
 }
@@ -175,7 +175,7 @@ export async function transitionRequestStatus(
   nextStatus: "in_progress" | "completed" | "cancelled"
 ) {
   const idParsed = z.string().uuid().safeParse(requestId);
-  if (!idParsed.success) return { error: "Richiesta non valida." };
+  if (!idParsed.success) return { error: "Favore non valido." };
 
   const supabase = await createClient();
   const {
@@ -190,7 +190,7 @@ export async function transitionRequestStatus(
     .single();
 
   if (!req || req.requester_id !== user.id) {
-    return { error: "Non sei autorizzato a modificare questa richiesta." };
+    return { error: "Non puoi modificare questo favore." };
   }
 
   const { error } = await supabase
@@ -220,8 +220,8 @@ export async function transitionRequestStatus(
       offers.map((o) => ({
         user_id: o.volunteer_id,
         kind: "status_changed",
-        title: "Aggiornamento richiesta",
-        body: `La richiesta "${req.title}" è ora nello stato: ${nextStatus}.`,
+        title: "Aggiornamento sul favore",
+        body: `Il favore "${req.title}" è ora nello stato: ${nextStatus}.`,
         request_id: requestId,
       }))
     );
@@ -257,7 +257,7 @@ export async function saveVolunteerProfile(rawInput: unknown) {
 
   const data = parsed.data;
   if (data.is_active && data.categories.length === 0) {
-    return { error: "Seleziona almeno un tipo di aiuto che sei disponibile a offrire." };
+    return { error: "Seleziona almeno un tipo di favore che puoi fare." };
   }
 
   const supabase = await createClient();
@@ -348,10 +348,10 @@ export async function submitVolunteerOffer(requestId: string, message: string) {
     .eq("id", requestId)
     .single();
 
-  if (!req) return { error: "Richiesta non trovata." };
-  if (req.requester_id === user.id) return { error: "Non puoi offrirti per una tua richiesta." };
+  if (!req) return { error: "Favore non trovato." };
+  if (req.requester_id === user.id) return { error: "Non puoi offrirti per un tuo favore." };
   if (new Date(req.expires_at) <= new Date() || !["open", "offer_received"].includes(req.status)) {
-    return { error: "Questa richiesta non accetta più offerte." };
+    return { error: "Questo favore non accetta più offerte." };
   }
 
   // Prevent conflicting overlapping commitments (within +/- 2 hours of an already accepted request)
@@ -388,7 +388,7 @@ export async function submitVolunteerOffer(requestId: string, message: string) {
     .single();
 
   if (offerError || !offer) {
-    return { error: "Hai già inviato un'offerta o non puoi candidarti a questa richiesta." };
+    return { error: "Hai già inviato un'offerta o non puoi candidarti per questo favore." };
   }
 
   // Ensure a conversation thread exists immediately upon offer submission
@@ -421,7 +421,7 @@ export async function submitVolunteerOffer(requestId: string, message: string) {
   await supabase.from("notifications").insert({
     user_id: req.requester_id,
     kind: "offer_received",
-    title: "Nuova offerta di aiuto",
+    title: "Nuova offerta per il tuo favore",
     body: `Un volontario si è offerto per "${req.title}".`,
     request_id: requestId,
     conversation_id: conv?.id ?? null,
@@ -456,7 +456,7 @@ export async function respondToOffer(
     .select("id, requester_id, title, status, expires_at, allow_multiple_volunteers")
     .eq("id", offer.request_id)
     .single();
-  if (!req) return { error: "Richiesta non trovata." };
+  if (!req) return { error: "Favore non trovato." };
 
   if (decision === "withdrawn") {
     if (offer.volunteer_id !== user.id) return { error: "Non autorizzato." };
@@ -469,14 +469,14 @@ export async function respondToOffer(
   }
 
   // Only requester can accept or decline
-  if (req.requester_id !== user.id) return { error: "Solo chi ha creato la richiesta può decidere." };
+  if (req.requester_id !== user.id) return { error: "Solo chi ha chiesto il favore può decidere." };
 
   if (decision === "accepted") {
     if (new Date(req.expires_at) <= new Date()) {
-      return { error: "La richiesta è scaduta e non può più essere accettata." };
+      return { error: "Il favore è scaduto e non può più essere accettato." };
     }
     if (!req.allow_multiple_volunteers && ["accepted", "in_progress", "completed"].includes(req.status)) {
-      return { error: "Hai già accettato un volontario per questa richiesta." };
+      return { error: "Hai già accettato un volontario per questo favore." };
     }
 
     await supabase
@@ -516,7 +516,7 @@ export async function respondToOffer(
       user_id: offer.volunteer_id,
       kind: "offer_declined",
       title: "Offerta non selezionata",
-      body: `La richiesta "${req.title}" ha preso un'altra direzione.`,
+      body: `Il favore "${req.title}" ha preso un'altra direzione.`,
       request_id: req.id,
     });
   }

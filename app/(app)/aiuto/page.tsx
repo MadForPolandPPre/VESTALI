@@ -16,7 +16,7 @@ export default async function AiutoPage() {
       <div className="space-y-6">
         <PageHeader
           title="Aiuto e Volontariato"
-          description="Chiedi una mano per le attività di tutti i giorni o offri il tuo tempo alla comunità."
+          description="Chiedi un piccolo favore ai vicini o offri il tuo tempo alla comunità."
         />
         <AiutoGuest />
       </div>
@@ -106,7 +106,7 @@ export default async function AiutoPage() {
     <div className="space-y-6">
       <PageHeader
         title="Aiuto e Volontariato"
-        description="Chiedi una mano per le attività di tutti i giorni o offri il tuo tempo alla comunità."
+        description="Chiedi un piccolo favore ai vicini o offri il tuo tempo alla comunità."
       />
       <HelpVolunteerClient
         currentUser={profile}

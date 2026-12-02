@@ -22,7 +22,7 @@ const ACCOUNT_BENEFITS = [
   { icon: ListChecks, text: "Segnare le tue abitudini ogni giorno" },
   { icon: Sparkles, text: "Ricevere consigli su misura per te" },
   { icon: PenLine, text: "Raccontare la tua storia" },
-  { icon: HandHeart, text: "Fare volontariato o chiedere aiuto" },
+  { icon: HandHeart, text: "Fare volontariato o chiedere un favore" },
 ];
 
 const LINK = "font-bold text-primary-strong underline decoration-secondary decoration-2 underline-offset-4 hover:text-foreground";

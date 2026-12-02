@@ -99,7 +99,7 @@ export function evaluateRequestForVolunteer(
   // If user is not configured as a volunteer, evaluate purely by discovery radius & scope
   if (!volunteer || !volunteer.is_active) {
     if (request.visibility_scope === "remote" || request.visibility_scope === "international") {
-      return { eligible: true, score: 50, distanceKm, reasons: ["Richiesta a distanza"] };
+      return { eligible: true, score: 50, distanceKm, reasons: ["Favore a distanza"] };
     }
     if (request.visibility_scope === "intercity") {
       return { eligible: true, score: 55, distanceKm, reasons: ["Visibilità tra città"] };
