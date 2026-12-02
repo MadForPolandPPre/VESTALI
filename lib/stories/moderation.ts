@@ -7,7 +7,8 @@
 // 1. Word rules (always): self-harm, links and advertising, telling others to stop a therapy
 //    or to take a medicine. Narrow on purpose, so normal stories are not caught.
 // 2. AI check (when a key is set): catches what words can't (insults, false cures...).
-//    ANTHROPIC_API_KEY first (the same key Home uses), then GEMINI_API_KEY, then OPENAI_API_KEY.
+//    GEMINI_API_KEY (the key the team uses), or ANTHROPIC_API_KEY / OPENAI_API_KEY if set instead.
+//    If Gemini refuses to read a story (its own filter for the most serious harms), the story is held.
 //    If the AI call fails, the story is published: it already passed the word rules.
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
@@ -174,7 +175,19 @@ Rispondi solo con JSON: {"flagged": boolean, "category": una delle cinque catego
 Se "flagged" è true, "explanation" è una frase breve, gentile e chiara in italiano rivolta all'autore: quale regola non rispetta e cosa può cambiare. Se "flagged" è false, "category" ed "explanation" sono null.`;
 
 const ANTHROPIC_MODEL = "claude-haiku-5-5"; // same model as Home
-const TIMEOUT_MS = 10_000;
+// gemini-2.5-flash was shut down on 16 October 2026. Google recommends 3.8 Flash or 3.5 Flash-Lite
+// for new projects. GEMINI_MODEL (optional) changes it without touching the code.
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const TIMEOUT_MS = 15_000;
+
+// Gemini stopped writing because of its own safety filters.
+const GEMINI_BLOCKED_FINISH = new Set(["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII"]);
+const GEMINI_REFUSED = {
+  flagged: true,
+  category: "harmful_content" as const,
+  explanation:
+    "La storia è in revisione perché il controllo automatico l'ha segnalata come possibile contenuto non adatto. Un moderatore la guarderà.",
+};
 
 function extractJsonObject(raw: string): unknown {
   const cleaned = raw
@@ -195,6 +208,32 @@ async function callAiModerator(text: string): Promise<z.infer<typeof aiModeratio
   const geminiKey = process.env.GEMINI_API_KEY;
   const openaiKey = process.env.OPENAI_API_KEY;
 
+  if (geminiKey) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          contents: [{ role: "user", parts: [{ text }] }],
+          generationConfig: { responseMimeType: "application/json" },
+        }),
+      },
+    );
+    if (!res.ok) throw new Error(`Gemini moderation HTTP ${res.status}`);
+    const data = (await res.json()) as {
+      promptFeedback?: { blockReason?: string };
+      candidates?: Array<{ finishReason?: string; content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    if (data.promptFeedback?.blockReason || GEMINI_BLOCKED_FINISH.has(data.candidates?.[0]?.finishReason ?? "")) {
+      return GEMINI_REFUSED;
+    }
+    const rawText = (data.candidates?.[0]?.content?.parts ?? []).map((part) => part.text ?? "").join("");
+    return aiModerationSchema.parse(extractJsonObject(rawText));
+  }
+
   if (anthropicKey) {
     const client = new Anthropic({ apiKey: anthropicKey, timeout: TIMEOUT_MS, maxRetries: 1 });
     const message = await client.messages.create({
@@ -206,25 +245,6 @@ async function callAiModerator(text: string): Promise<z.infer<typeof aiModeratio
     });
     const rawText = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
     return aiModerationSchema.parse(extractJsonObject(rawText));
-  }
-
-  if (geminiKey) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents: [{ role: "user", parts: [{ text }] }],
-        generationConfig: { temperature: 0, responseMimeType: "application/json" },
-      }),
-    });
-    if (!res.ok) throw new Error(`Gemini moderation HTTP ${res.status}`);
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    return aiModerationSchema.parse(extractJsonObject(data.candidates?.[0]?.content?.parts?.[0]?.text ?? ""));
   }
 
   if (openaiKey) {
