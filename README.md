@@ -1,2 +1,0 @@
-# VESTALI
-health website
