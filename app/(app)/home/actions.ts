@@ -12,6 +12,8 @@ import { fallbackAdvice } from "@/lib/home/fallback";
 import { BUILT_IN_HABITS, CUSTOM_PREFIX, MAX_CUSTOM_LABEL, builtInHabit } from "@/lib/home/habits";
 import { REMIND_LATER_DAYS } from "@/lib/home/nudges";
 import { hasWarningSigns } from "@/lib/home/symptoms";
+import { parseDayFromText, parseDayWithoutAi } from "@/lib/home/voice";
+import { STANDARD_HABIT_KEYS, cleanValue, habitLabel, type DayItem } from "@/lib/home/voice-shared";
 import { getTodayWeather } from "@/lib/home/weather";
 import { readStoryTips } from "./story-tips";
 
@@ -41,8 +43,14 @@ export async function askAdvice(input: unknown): Promise<PlanResult> {
 
   const auth = await requireUser();
   if (!auth) return { kind: "error", error: LOGIN_REQUIRED.error, loginRequired: true };
-  const { supabase, user } = auth;
+  return adviseAndSavePlan(auth.supabase, auth.user.id, plan);
+}
 
+type Supabase = NonNullable<Awaited<ReturnType<typeof requireUser>>>["supabase"];
+
+/** Advice for today's plan (AI within the daily limit, otherwise rules), saved as today's plan. */
+async function adviseAndSavePlan(supabase: Supabase, userId: string, plan: string): Promise<PlanResult> {
+  const user = { id: userId };
   const { data: profile } = await supabase
     .from("profiles_with_age_group")
     .select("city, age_group")
@@ -89,6 +97,117 @@ export async function askGuestAdvice(input: unknown): Promise<PlanResult> {
 
   const advice = fallbackAdvice(plan, { ageGroup: "young", conditions: [], weather: null, alerts: [] });
   return { kind: "advice", plan, advice, source: "fallback", limitReached: false };
+}
+
+/* ---------- Voice check-in ("Raccontami la tua giornata") ---------- */
+
+export type UnderstandResult =
+  | { kind: "symptoms" }
+  | { kind: "understood"; items: DayItem[]; plan: string | null; unclear: string[]; newHabits: string[] }
+  | { kind: "error"; error: string; loginRequired?: true };
+
+const textSchema = z.string().trim().min(2, { error: "Non ho sentito niente. Riprova." }).max(1000);
+
+/**
+ * Understands what the person said. Nothing is saved here: the text is not stored anywhere,
+ * only shown back as sentences to confirm.
+ */
+export async function understandDay(input: unknown): Promise<UnderstandResult> {
+  const parsedText = textSchema.safeParse(input);
+  if (!parsedText.success) return { kind: "error", error: parsedText.error.issues[0].message };
+  const text = parsedText.data;
+
+  // Warning signs first: no logging, no AI call.
+  if (hasWarningSigns(text)) return { kind: "symptoms" };
+
+  const auth = await requireUser();
+  if (!auth) return { kind: "error", error: LOGIN_REQUIRED.error, loginRequired: true };
+  const { supabase, user } = auth;
+
+  // Same daily limit as the advice: 20 AI requests per user per day.
+  let result = parseDayWithoutAi(text);
+  if (hasAiKey()) {
+    const { data: allowed, error } = await supabase.rpc("consume_ai_request");
+    if (!error && allowed === true) result = await parseDayFromText(text, STANDARD_HABIT_KEYS);
+  }
+  const { habits, plan, unclear } = result.parsed;
+
+  // Standard habits mentioned but not tracked yet are added when saving.
+  const { data: rows } = await supabase.from("user_habits").select("habit_key, active").eq("user_id", user.id);
+  const tracked = new Set((rows ?? []).filter((r) => r.active).map((r) => String(r.habit_key)));
+  const newHabits = [...new Set(habits.map((h) => h.habit))].filter((k) => !tracked.has(k)).map(habitLabel);
+
+  return { kind: "understood", items: habits, plan, unclear, newHabits };
+}
+
+const saveDaySchema = z.object({
+  items: z
+    .array(z.object({ habit: z.enum(STANDARD_HABIT_KEYS as [string, ...string[]]), value: z.number(), day: z.enum(["today", "yesterday"]) }))
+    .max(20),
+  plan: z.string().trim().min(2).max(80).nullable(),
+});
+
+export type SaveDayResult =
+  | { ok: true; advice: Extract<PlanResult, { kind: "advice" }> | null }
+  | { ok: false; error: string; loginRequired?: true };
+
+/** Saves the confirmed values only (never the audio or the transcript), then advice for the plan. */
+export async function saveDay(input: unknown): Promise<SaveDayResult> {
+  const parsed = saveDaySchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: GENERIC_ERROR };
+
+  const auth = await requireUser();
+  if (!auth) return LOGIN_REQUIRED;
+  const { supabase, user } = auth;
+
+  const today = romeDate();
+  const dates = { today, yesterday: addDays(today, -1) };
+  const logs = parsed.data.items.flatMap((item) => {
+    const value = cleanValue(item.habit, item.value);
+    return value === null ? [] : [{ user_id: user.id, habit_key: item.habit, log_date: dates[item.day], value }];
+  });
+
+  if (logs.length > 0) {
+    // Untracked standard habits are switched on ("Da oggi seguo anche: …").
+    const habitRows = [...new Set(logs.map((l) => l.habit_key))].map((key) => ({
+      user_id: user.id,
+      habit_key: key,
+      kind: builtInHabit(key)!.kind,
+      label: null,
+      active: true,
+    }));
+    const { error: habitError } = await supabase.from("user_habits").upsert(habitRows, { onConflict: "user_id,habit_key" });
+    if (habitError) return { ok: false, error: GENERIC_ERROR };
+    const { error } = await supabase.from("habit_logs").upsert(logs, { onConflict: "user_id,habit_key,log_date" });
+    if (error) return { ok: false, error: GENERIC_ERROR };
+  }
+
+  let advice: Extract<PlanResult, { kind: "advice" }> | null = null;
+  const plan = parsed.data.plan;
+  if (plan && !hasWarningSigns(plan)) {
+    const result = await adviseAndSavePlan(supabase, user.id, plan);
+    if (result.kind === "advice") advice = result;
+  }
+
+  revalidatePath("/home");
+  return { ok: true, advice };
+}
+
+/** "Vista semplice" on or off (stored in home_settings). */
+export async function setSimpleView(input: unknown): Promise<Result> {
+  const parsed = z.boolean().safeParse(input);
+  if (!parsed.success) return { ok: false, error: GENERIC_ERROR };
+
+  const auth = await requireUser();
+  if (!auth) return LOGIN_REQUIRED;
+  const { supabase, user } = auth;
+
+  const { error } = await supabase
+    .from("home_settings")
+    .upsert({ user_id: user.id, simple_view: parsed.data }, { onConflict: "user_id" });
+  if (error) return { ok: false, error: GENERIC_ERROR };
+  revalidatePath("/home");
+  return { ok: true };
 }
 
 /* ---------- Habits ---------- */
