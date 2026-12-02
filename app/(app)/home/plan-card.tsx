@@ -12,6 +12,8 @@ import type { Advice } from "@/lib/home/advice";
 import { cn } from "@/lib/utils";
 import { askAdvice, askGuestAdvice, type PlanResult } from "./actions";
 import { Call112 } from "./call-112";
+import { ListenButton } from "./listen-button";
+import { useVoiceBusy } from "./voice-context";
 
 const CHIPS = ["camminata", "escursione", "giardinaggio", "nuoto", "bicicletta", "palestra", "spesa", "visita a parenti"];
 
@@ -97,24 +99,44 @@ export function PlanCard({ saved, guest = false }: { saved: SavedPlan; guest?: b
   );
 }
 
-function AdviceView({
+/** Text read aloud by "Ascolta". */
+function adviceToSpeech(plan: string, advice: Advice) {
+  return [
+    `Consigli per: ${plan}.`,
+    `Benefici: ${advice.benefits.join(" ")}`,
+    `Precauzioni: ${advice.precautions.join(" ")}`,
+    `Da evitare: ${advice.avoid.join(" ")}`,
+    advice.conditions ? `Condizioni di oggi: ${advice.conditions}` : "",
+    advice.doctorNote ?? "",
+  ].join(" ");
+}
+
+/** The advice for a plan. `standalone`: its own card (simple view) instead of inside "Cosa fai oggi?". */
+export function AdviceView({
   plan,
   advice,
   source,
   limitReached,
   guest,
+  standalone = false,
 }: {
   plan: string;
   advice: Advice;
   source: "ai" | "fallback";
   limitReached: boolean;
   guest: boolean;
+  standalone?: boolean;
 }) {
+  // While the voice card shows its own "Ascolta" (confirmation), this one steps aside.
+  const { busy } = useVoiceBusy();
   return (
-    <section className="mt-8 border-t-2 border-border pt-6" aria-labelledby="advice-title">
-      <h3 id="advice-title" className="text-2xl font-bold">
-        Consigli per: {plan}
-      </h3>
+    <section className={standalone ? "" : "mt-8 border-t-2 border-border pt-6"} aria-labelledby="advice-title">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 id="advice-title" className="text-2xl font-bold">
+          Consigli per: {plan}
+        </h3>
+        {!busy && <ListenButton text={adviceToSpeech(plan, advice)} />}
+      </div>
       <div className="mt-4 grid gap-5 sm:grid-cols-2">
         <AdviceList icon={Sparkles} title="Benefici" items={advice.benefits} />
         <AdviceList icon={Backpack} title="Precauzioni" items={advice.precautions} />
