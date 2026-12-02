@@ -1,4 +1,4 @@
-# Insieme (placeholder name)
+# Vestali
 
 A non-commercial hackathon prototype about self-care and prevention in Italy's aging population. Young members track their habits for prevention and volunteer to help older members, who share their experience and get help staying safe.
 

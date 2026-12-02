@@ -6,6 +6,7 @@ import { BookOpen, CircleUserRound, HandHeart, House, LogOut, Newspaper, ShieldC
 import { logout } from "@/app/(auth)/actions";
 import { SITE_NAME } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { Logo } from "./logo";
 
 // The five sections. `short` is the label used in the mobile tab bar.
 const SECTIONS = [
@@ -35,7 +36,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-          <Link href="/home" className="inline-flex min-h-12 items-center rounded-lg font-heading text-xl font-bold text-primary-strong">
+          <Link
+            href="/home"
+            className="inline-flex min-h-12 items-center gap-3 rounded-lg font-heading text-2xl font-bold text-foreground"
+          >
+            <Logo />
             {SITE_NAME}
           </Link>
           <div className="flex items-center gap-1">
