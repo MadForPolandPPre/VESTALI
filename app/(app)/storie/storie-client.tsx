@@ -74,6 +74,14 @@ export function StorieClient({
     });
   }, [tab, forYouStories, recentStories, savedSet, topicFilter, typeFilter, over50Only]);
 
+  const filtersActive = topicFilter !== "all" || typeFilter !== "all" || over50Only;
+
+  function clearFilters() {
+    setTopicFilter("all");
+    setTypeFilter("all");
+    setOver50Only(false);
+  }
+
   function openNewStory() {
     setEditingStory(null);
     setFormOpen(true);
@@ -233,24 +241,40 @@ export function StorieClient({
 
       {/* Feed list */}
       {activeStories.length === 0 ? (
-        <EmptyState
-          icon={BookOpen}
-          title={
-            tab === "salvate"
-              ? "Nessuna storia salvata"
-              : "Nessuna storia corrisponde ai filtri"
-          }
-          description={
-            tab === "salvate"
-              ? "Salva le storie che ti colpiscono per rileggerle con calma qui."
-              : "Prova a rimuovere qualche filtro oppure racconta tu la prima storia."
-          }
-          action={
-            <Button type="button" size="lg" onClick={openNewStory}>
-              Racconta la tua storia
-            </Button>
-          }
-        />
+        filtersActive ? (
+          <EmptyState
+            icon={SlidersHorizontal}
+            title="Nessuna storia con questi filtri"
+            description="Togli i filtri per vedere tutte le storie."
+            action={
+              <Button type="button" size="lg" onClick={clearFilters}>
+                Togli i filtri
+              </Button>
+            }
+          />
+        ) : tab === "salvate" ? (
+          <EmptyState
+            icon={BookOpen}
+            title="Nessuna storia salvata"
+            description="Quando salvi una storia, la ritrovi qui per rileggerla con calma."
+            action={
+              <Button type="button" size="lg" onClick={() => setTab("per_te")}>
+                Guarda le storie
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={PenSquare}
+            title="Ancora nessuna storia"
+            description="Racconta un'esperienza che può essere utile a qualcun altro."
+            action={
+              <Button type="button" size="lg" onClick={openNewStory}>
+                Racconta la tua storia
+              </Button>
+            }
+          />
+        )
       ) : (
         <div className="space-y-6">
           {activeStories.map((story) => (

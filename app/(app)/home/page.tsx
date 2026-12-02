@@ -12,11 +12,12 @@ import { preventionForAge } from "@/lib/home/prevention";
 import { getTodayWeather } from "@/lib/home/weather";
 import { createClient } from "@/lib/supabase/server";
 import { ageInYears } from "@/lib/validation";
-import { Call112 } from "./call-112";
+import { EmergencyButtons } from "./emergency-call";
 import { HabitsCard } from "./habits-card";
 import { NudgesCard } from "./nudges-card";
 import { PlanCard, type SavedPlan } from "./plan-card";
 import { SettingsCard } from "./settings-card";
+import { ShowMore } from "./show-more";
 import { StoryTipsCard } from "./story-tips-card";
 import { readStoryTips } from "./story-tips";
 
@@ -95,6 +96,13 @@ export default async function HomePage() {
   // Prevention reminders, by age computed on the server.
   const prevention = profile?.birth_date ? preventionForAge(ageInYears(profile.birth_date)) : [];
 
+  // Weather and nudges sit behind "Mostra di più"; the hint says what is inside.
+  const extras = [
+    weather ? "il meteo di oggi" : null,
+    nudges.length === 1 ? "1 consiglio per te" : nudges.length > 1 ? `${nudges.length} consigli per te` : null,
+  ].filter((part): part is string => part !== null);
+  const extrasHint = extras.length > 0 ? capitalize(extras.join(" e ")) : "";
+
   return (
     <div className="grid max-w-3xl gap-6">
       {alerts.map((alert) => (
@@ -116,43 +124,45 @@ export default async function HomePage() {
         className="mb-0"
         title={`${greeting(romeHour())}${profile?.first_name ? `, ${profile.first_name}` : ""}`}
         description={todayLong()}
-        actions={<Call112 size="lg" />}
+        actions={<EmergencyButtons />}
       />
-
-      {weather && (
-        <Card title={`Oggi a ${weather.place}`}>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div className="flex items-center gap-3">
-              <Sun aria-hidden="true" className="size-8 shrink-0 text-primary-strong" />
-              <div>
-                <dt className="text-muted-foreground">Temperatura massima</dt>
-                <dd className="text-2xl font-bold">{weather.maxTemp} °C</dd>
-              </div>
-            </div>
-            {weather.aqiLabel && (
-              <div className="flex items-center gap-3">
-                <Wind aria-hidden="true" className="size-8 shrink-0 text-primary-strong" />
-                <div>
-                  <dt className="text-muted-foreground">Qualità dell&apos;aria</dt>
-                  <dd className="text-2xl font-bold">{weather.aqiLabel}</dd>
-                </div>
-              </div>
-            )}
-          </dl>
-          <p className="mt-4 text-sm text-muted-foreground">
-            Dati:{" "}
-            <a href="https://open-meteo.com/" className="underline underline-offset-4" target="_blank" rel="noopener noreferrer">
-              Open-Meteo
-            </a>
-          </p>
-        </Card>
-      )}
 
       <PlanCard saved={saved} />
 
       <HabitsCard habits={habits} logs={logs} today={today} yesterday={addDays(today, -1)} week={week} />
 
-      {nudges.length > 0 && <NudgesCard nudges={nudges} />}
+      {extras.length > 0 && (
+        <ShowMore hint={extrasHint}>
+          {weather && (
+            <section aria-labelledby="meteo-oggi" className="rounded-xl border border-border bg-card px-5 py-4 sm:px-6">
+              <h2 id="meteo-oggi" className="text-xl leading-snug">
+                Oggi a {weather.place}
+              </h2>
+              <dl className="mt-2 flex flex-wrap gap-x-8 gap-y-2">
+                <div className="flex items-center gap-2">
+                  <Sun aria-hidden="true" className="size-6 shrink-0 text-primary-strong" />
+                  <dt>Massima</dt>
+                  <dd className="font-bold">{weather.maxTemp} °C</dd>
+                </div>
+                {weather.aqiLabel && (
+                  <div className="flex items-center gap-2">
+                    <Wind aria-hidden="true" className="size-6 shrink-0 text-primary-strong" />
+                    <dt>Aria</dt>
+                    <dd className="font-bold">{weather.aqiLabel}</dd>
+                  </div>
+                )}
+              </dl>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Dati:{" "}
+                <a href="https://open-meteo.com/" className="underline underline-offset-4" target="_blank" rel="noopener noreferrer">
+                  Open-Meteo
+                </a>
+              </p>
+            </section>
+          )}
+          {nudges.length > 0 && <NudgesCard nudges={nudges} />}
+        </ShowMore>
+      )}
 
       {tips !== null && (
         <StoryTipsCard tips={tips} trackedLabels={habits.filter((h) => h.custom && h.active).map((h) => h.label)} />
@@ -183,4 +193,8 @@ export default async function HomePage() {
       <SettingsCard initial={!!settings?.use_habits_for_stories} />
     </div>
   );
+}
+
+function capitalize(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

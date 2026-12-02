@@ -25,6 +25,7 @@ Derived shades (same hues, contrast-checked):
 | Sandstone Deep | `#8A7D6B` | `--border-strong` | Form field borders. Sandstone Clay is too faint to show where a field is (1.2:1). |
 | Ochre / soft / strong | `#D9A752` / `#F5E9D3` / `#7A5418` | `--warning*` | Form errors and alerts |
 | Terracotta Brick | `#A63A2B` | `--danger` | **Emergencies only** (112) |
+| Lavender Mist | `#E6DDF2` | `--helpline` | **116 117 only** (non-urgent medical care), with Deep Pine text and a Deep Lilac `#7D6A9C` border |
 
 ## Tailwind classes
 
@@ -43,6 +44,7 @@ Derived shades (same hues, contrast-checked):
 | `border-input` | Sandstone Deep | Form fields, outline buttons, unselected chips |
 | `bg-warning-soft text-warning-strong` | Ochre | Form errors and alerts (not red) |
 | `bg-danger text-danger-foreground` | Terracotta Brick | **Emergencies only** |
+| `bg-helpline text-helpline-foreground border-helpline-strong` | Lavender Mist | **116 117 button only** |
 | `shadow-soft` | Deep Pine at 3-6% | Optional, for raised elements. Never use heavy or black shadows. |
 
 Rules that keep it AA:
@@ -56,7 +58,7 @@ Every pair above was checked: body text 9.6:1 to 10.6:1, muted text 4.8:1 or bet
 ## Type and spacing
 
 - Titles: **Bitter 700** (all `h1`-`h6` automatically; elsewhere use `font-heading`). Body: **Open Sans 400**, bold for labels and buttons. Both are loaded with `next/font/google` in `app/layout.tsx` and self-hosted at build time.
-- `1rem = 18px` (the root size is 112.5%, so it still follows the user's browser setting). Body text is `text-base`. Avoid `text-xs`; use `text-sm` only for short labels.
+- `1rem = 19px` (the root size is 118.75%, so it still follows the user's browser setting). Body text is `text-base`. Avoid `text-xs`; use `text-sm` only for short labels.
 - Page titles: `PageHeader`. Card titles: the `title` prop of `Card`.
 - Corners from 8px to 16px: `rounded-sm` 8, `rounded-md` 10, `rounded-lg` 12, `rounded-xl` 16. Generous spacing (`space-y-6`, `gap-6`, `p-6`).
 - Decorative borders are Sandstone Clay; form fields use Sandstone Deep so they are easy to find.

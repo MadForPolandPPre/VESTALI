@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, CircleUserRound, HandHeart, House, LogOut, Newspaper, ShieldCheck } from "lucide-react";
-import { logout } from "@/app/(auth)/actions";
+import { BookOpen, CircleUserRound, HandHeart, House, Newspaper, ShieldCheck } from "lucide-react";
 import { SITE_NAME } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
@@ -13,7 +12,7 @@ const SECTIONS = [
   { href: "/home", label: "Home", short: "Home", icon: House },
   { href: "/aiuto", label: "Aiuto e Volontariato", short: "Aiuto", icon: HandHeart },
   { href: "/storie", label: "Storie", short: "Storie", icon: BookOpen },
-  { href: "/notizie", label: "Notizie Salute", short: "Notizie", icon: Newspaper },
+  { href: "/notizie", label: "Notizie", short: "Notizie", icon: Newspaper },
   { href: "/prevenzione", label: "Prevenzione", short: "Prevenzione", icon: ShieldCheck },
 ];
 
@@ -43,28 +42,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Logo />
             {SITE_NAME}
           </Link>
-          <div className="flex items-center gap-1">
-            <Link
-              href="/profilo"
-              aria-current={onProfile ? "page" : undefined}
-              className={cn(
-                "inline-flex min-h-12 items-center gap-2 rounded-lg px-3 font-bold hover:bg-primary-soft hover:text-primary-strong",
-                onProfile && "bg-primary-soft text-primary-strong",
-              )}
-            >
-              <CircleUserRound aria-hidden="true" className="size-6" />
-              Profilo
-            </Link>
-            <form action={logout}>
-              <button
-                type="submit"
-                className="inline-flex min-h-12 items-center gap-2 rounded-lg px-3 font-bold hover:bg-primary-soft hover:text-primary-strong"
-              >
-                <LogOut aria-hidden="true" className="size-6" />
-                Esci
-              </button>
-            </form>
-          </div>
+          {/* "Esci" lives on the Profile page, so it can't be tapped by mistake here. */}
+          <Link
+            href="/profilo"
+            aria-current={onProfile ? "page" : undefined}
+            className={cn(
+              "inline-flex min-h-12 items-center gap-2 rounded-lg px-3 font-bold hover:bg-primary-soft hover:text-primary-strong",
+              onProfile && "bg-primary-soft text-primary-strong",
+            )}
+          >
+            <CircleUserRound aria-hidden="true" className="size-6" />
+            Profilo
+          </Link>
         </div>
 
         {/* Desktop: sections as a row of tabs under the header */}

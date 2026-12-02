@@ -113,6 +113,8 @@ export function HelpVolunteerClient({
   const [urgencyFilter, setUrgencyFilter] = useState<RequestUrgency | "all">("all");
   const [scopeFilter, setScopeFilter] = useState<VisibilityScope | "all">("all");
   const [radiusKm, setRadiusKm] = useState<number>(volunteerProfile?.max_radius_km ?? 20);
+  // Empty search: the next wider radius to offer (none once the widest is selected).
+  const widerRadiusKm = radiusKm < 100 ? 100 : radiusKm < 250 ? 250 : null;
   const [customCity, setCustomCity] = useState<string>(
     volunteerProfile?.preferred_city ?? currentUser.city ?? "Roma"
   );
@@ -904,9 +906,15 @@ export function HelpVolunteerClient({
             <EmptyState
               icon={HandHeart}
               title="Nessuna richiesta trovata in quest'area"
-              description="Prova ad ampliare il raggio di ricerca o a includere richieste a distanza."
+              description={
+                widerRadiusKm
+                  ? "Prova a cercare più lontano o a includere richieste a distanza."
+                  : "Prova a cambiare categoria o ambito, oppure torna più tardi."
+              }
               action={
-                <Button onClick={() => setRadiusKm(100)}>Amplia a 100 km</Button>
+                widerRadiusKm ? (
+                  <Button onClick={() => setRadiusKm(widerRadiusKm)}>Cerca entro {widerRadiusKm} km</Button>
+                ) : undefined
               }
             />
           ) : (
@@ -1521,9 +1529,12 @@ export function HelpVolunteerClient({
           {/* Volunteer Offers & Commitments History */}
           <Card title={`I tuoi impegni e offerte (${myOffers.length})`}>
             {myOffers.length === 0 ? (
-              <p className="text-base text-muted-foreground">
-                Non hai ancora inviato offerte di aiuto. Esplora le richieste compatibili nella prima scheda.
-              </p>
+              <div>
+                <p className="text-base text-muted-foreground">Non hai ancora inviato offerte di aiuto.</p>
+                <Button className="mt-4" onClick={() => setActiveTab("discover")}>
+                  Esplora le richieste
+                </Button>
+              </div>
             ) : (
               <div className="space-y-3">
                 {myOffers.map((offer) => (
