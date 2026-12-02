@@ -1,4 +1,4 @@
- "use client";
+"use client";
 
 import { useMemo, useState, useTransition } from "react";
 import {
@@ -7,6 +7,7 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  FileText,
   Globe,
   HandHeart,
   HeartHandshake,
@@ -27,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import {
+  acceptTermsAndConditions,
   blockCommunityUser,
   createAssistanceRequest,
   dismissNotification,
@@ -44,6 +46,7 @@ import {
   evaluateRequestForVolunteer,
   resolveApproxCoordinates,
 } from "../lib/matching";
+import { CURRENT_TERMS_VERSION } from "../lib/terms";
 import {
   CATEGORY_LABELS,
   DAY_OPTIONS,
@@ -62,6 +65,7 @@ import {
   type VolunteerProfile,
 } from "../lib/types";
 import { RequestMapView } from "./RequestMapView";
+import { TermsModal } from "./TermsModal";
 
 interface HelpVolunteerClientProps {
   currentUser: {
@@ -71,6 +75,8 @@ interface HelpVolunteerClientProps {
     country_code: string;
     timezone: string;
     is_moderator: boolean;
+    terms_accepted_version: string | null;
+    terms_accepted_at: string | null;
   };
   requests: DiscoverableRequest[];
   volunteerProfile: VolunteerProfile | null;
@@ -98,6 +104,18 @@ export function HelpVolunteerClient({
   const [activeTab, setActiveTab] = useState<MainTab>("discover");
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  // Terms & Conditions state
+  const [termsModalOpen, setTermsModalOpen] = useState(false);
+  const [acceptedTermsVersion, setAcceptedTermsVersion] = useState<string | null>(
+    currentUser.terms_accepted_version
+  );
+  const [acceptedTermsAt, setAcceptedTermsAt] = useState<string | null>(
+    currentUser.terms_accepted_at
+  );
+  const hasAcceptedCurrentTerms = acceptedTermsVersion === CURRENT_TERMS_VERSION;
+  const [reqAcceptTerms, setReqAcceptTerms] = useState(hasAcceptedCurrentTerms);
+  const [volAcceptTerms, setVolAcceptTerms] = useState(hasAcceptedCurrentTerms);
 
   // Create / Edit Request modal state
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -306,10 +324,16 @@ export function HelpVolunteerClient({
         private_address: reqPrivateAddress,
         additional_notes: reqNotes,
         allow_multiple_volunteers: reqAllowMultiple,
+        accept_terms: reqAcceptTerms,
       });
       if (res.error) {
         setFeedback({ type: "err", text: res.error });
       } else {
+        if (!hasAcceptedCurrentTerms && reqAcceptTerms) {
+          setAcceptedTermsVersion(CURRENT_TERMS_VERSION);
+          setAcceptedTermsAt(new Date().toISOString());
+          setVolAcceptTerms(true);
+        }
         setFeedback({ type: "ok", text: "Richiesta pubblicata con successo." });
         setShowCreateForm(false);
         setReqTitle("");
@@ -341,9 +365,18 @@ export function HelpVolunteerClient({
         preferred_days: volDays,
         preferred_time_slots: volSlots,
         availability_notes: volNotes,
+        accept_terms: volAcceptTerms,
       });
-      if (res.error) setFeedback({ type: "err", text: res.error });
-      else setFeedback({ type: "ok", text: "Preferenze di volontariato salvate." });
+      if (res.error) {
+        setFeedback({ type: "err", text: res.error });
+      } else {
+        if (!hasAcceptedCurrentTerms && volAcceptTerms && volActive) {
+          setAcceptedTermsVersion(CURRENT_TERMS_VERSION);
+          setAcceptedTermsAt(new Date().toISOString());
+          setReqAcceptTerms(true);
+        }
+        setFeedback({ type: "ok", text: "Preferenze di volontariato salvate." });
+      }
     });
   }
 
@@ -424,7 +457,7 @@ export function HelpVolunteerClient({
         </div>
       </div>
 
-      {/* Status Role Pill Summary */}
+      {/* Status Role Pill Summary & Terms Link */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-3">
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <span className="font-semibold text-foreground">Il tuo ruolo attuale:</span>
@@ -439,6 +472,16 @@ export function HelpVolunteerClient({
               : "Volontario (Disattivato)"}
           </span>
         </div>
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => setTermsModalOpen(true)}
+        >
+          <FileText className="mr-1.5 h-4 w-4" />
+          Termini e Condizioni
+        </Button>
       </div>
 
       {/* Feedback Banner */}
@@ -748,6 +791,27 @@ export function HelpVolunteerClient({
               />
               <Label htmlFor="req-multi">Consenti più volontari per questa richiesta</Label>
             </div>
+
+            {!hasAcceptedCurrentTerms && (
+              <div className="flex items-start gap-3 rounded-lg border border-border bg-background p-3.5">
+                <Switch
+                  id="req-accept-terms"
+                  checked={reqAcceptTerms}
+                  onChange={(e) => setReqAcceptTerms(e.target.checked)}
+                />
+                <Label htmlFor="req-accept-terms" className="text-sm leading-snug">
+                  Ho letto e accetto i{" "}
+                  <button
+                    type="button"
+                    onClick={() => setTermsModalOpen(true)}
+                    className="font-semibold text-primary underline"
+                  >
+                    Termini e Condizioni del servizio
+                  </button>{" "}
+                  e confermo che la richiesta non riguarda un&apos;emergenza sanitaria. *
+                </Label>
+              </div>
+            )}
 
             <div className="flex flex-wrap gap-3">
               <Button type="submit" size="lg" disabled={isPending}>
@@ -1520,6 +1584,27 @@ export function HelpVolunteerClient({
                 </div>
               </div>
 
+              {!hasAcceptedCurrentTerms && (
+                <div className="flex items-start gap-3 rounded-lg border border-border bg-background p-3.5">
+                  <Switch
+                    id="vol-accept-terms"
+                    checked={volAcceptTerms}
+                    onChange={(e) => setVolAcceptTerms(e.target.checked)}
+                  />
+                  <Label htmlFor="vol-accept-terms" className="text-sm leading-snug">
+                    Ho letto e accetto i{" "}
+                    <button
+                      type="button"
+                      onClick={() => setTermsModalOpen(true)}
+                      className="font-semibold text-primary underline"
+                    >
+                      Termini e Condizioni del servizio
+                    </button>{" "}
+                    e dichiaro di agire come volontario non sanitario sotto la mia responsabilità. *
+                  </Label>
+                </div>
+              )}
+
               <Button type="submit" size="lg" disabled={isPending}>
                 Salva impostazioni volontario
               </Button>
@@ -1904,6 +1989,31 @@ export function HelpVolunteerClient({
           </form>
         </Card>
       )}
+
+      {/* Terms & Conditions Modal */}
+      <TermsModal
+        open={termsModalOpen}
+        onClose={() => setTermsModalOpen(false)}
+        acceptedVersion={acceptedTermsVersion}
+        acceptedAt={acceptedTermsAt}
+        isPending={isPending}
+        onAccept={() =>
+          startTransition(async () => {
+            const res = await acceptTermsAndConditions(CURRENT_TERMS_VERSION);
+            if (res.error) {
+              setFeedback({ type: "err", text: res.error });
+            } else {
+              const nowIso = new Date().toISOString();
+              setAcceptedTermsVersion(CURRENT_TERMS_VERSION);
+              setAcceptedTermsAt(nowIso);
+              setReqAcceptTerms(true);
+              setVolAcceptTerms(true);
+              setTermsModalOpen(false);
+              setFeedback({ type: "ok", text: "Termini e Condizioni accettati." });
+            }
+          })
+        }
+      />
     </div>
   );
 }

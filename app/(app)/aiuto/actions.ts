@@ -1,9 +1,37 @@
- "use server";
+"use server";
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { resolveApproxCoordinates } from "./lib/matching";
+import { CURRENT_TERMS_VERSION } from "./lib/terms";
+
+export async function acceptTermsAndConditions(version: string) {
+  if (version !== CURRENT_TERMS_VERSION) {
+    return { error: "Versione dei Termini e Condizioni non aggiornata. Ricarica la pagina." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Devi accedere per accettare i Termini e Condizioni." };
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      terms_accepted_version: CURRENT_TERMS_VERSION,
+      terms_accepted_at: new Date().toISOString(),
+    })
+    .eq("id", user.id);
+
+  if (error) {
+    return { error: "Impossibile registrare l'accettazione dei Termini. Riprova." };
+  }
+
+  revalidatePath("/aiuto");
+  return { ok: true };
+}
 
 const createRequestSchema = z.object({
   title: z.string().trim().min(4, "Inserisci un titolo di almeno 4 caratteri.").max(140),
@@ -24,6 +52,7 @@ const createRequestSchema = z.object({
   approx_lng: z.coerce.number().optional(),
   additional_notes: z.string().trim().max(1000).optional(),
   allow_multiple_volunteers: z.boolean().default(false),
+  accept_terms: z.boolean().optional(),
 });
 
 export async function createAssistanceRequest(rawInput: unknown) {
@@ -39,6 +68,32 @@ export async function createAssistanceRequest(rawInput: unknown) {
   if (!user) return { error: "Devi accedere per creare una richiesta." };
 
   const data = parsed.data;
+
+  const { data: userProfile } = await supabase
+    .from("profiles")
+    .select("terms_accepted_version")
+    .eq("id", user.id)
+    .single();
+
+  const alreadyAccepted = userProfile?.terms_accepted_version === CURRENT_TERMS_VERSION;
+  if (!alreadyAccepted && !data.accept_terms) {
+    return { error: "Devi accettare i Termini e Condizioni prima di pubblicare una richiesta." };
+  }
+
+  if (!alreadyAccepted && data.accept_terms) {
+    const { error: termsError } = await supabase
+      .from("profiles")
+      .update({
+        terms_accepted_version: CURRENT_TERMS_VERSION,
+        terms_accepted_at: new Date().toISOString(),
+      })
+      .eq("id", user.id);
+
+    if (termsError) {
+      return { error: "Impossibile registrare l'accettazione dei Termini. Riprova." };
+    }
+  }
+
   const scheduledDate =
     data.schedule_mode === "immediate" ? new Date() : new Date(data.scheduled_for);
   if (Number.isNaN(scheduledDate.getTime())) {
@@ -193,6 +248,7 @@ const volunteerConfigSchema = z.object({
   preferred_days: z.array(z.enum(["mon", "tue", "wed", "thu", "fri", "sat", "sun"])).default([]),
   preferred_time_slots: z.array(z.enum(["morning", "afternoon", "evening"])).default([]),
   availability_notes: z.string().trim().max(500).optional(),
+  accept_terms: z.boolean().optional(),
 });
 
 export async function saveVolunteerProfile(rawInput: unknown) {
@@ -209,6 +265,33 @@ export async function saveVolunteerProfile(rawInput: unknown) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: "Non autenticato." };
+
+  if (data.is_active) {
+    const { data: userProfile } = await supabase
+      .from("profiles")
+      .select("terms_accepted_version")
+      .eq("id", user.id)
+      .single();
+
+    const alreadyAccepted = userProfile?.terms_accepted_version === CURRENT_TERMS_VERSION;
+    if (!alreadyAccepted && !data.accept_terms) {
+      return { error: "Devi accettare i Termini e Condizioni per attivare il profilo volontario." };
+    }
+
+    if (!alreadyAccepted && data.accept_terms) {
+      const { error: termsError } = await supabase
+        .from("profiles")
+        .update({
+          terms_accepted_version: CURRENT_TERMS_VERSION,
+          terms_accepted_at: new Date().toISOString(),
+        })
+        .eq("id", user.id);
+
+      if (termsError) {
+        return { error: "Impossibile registrare l'accettazione dei Termini. Riprova." };
+      }
+    }
+  }
 
   const coords = resolveApproxCoordinates(
     data.preferred_city,
